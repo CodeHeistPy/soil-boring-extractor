@@ -1,0 +1,113 @@
+# CLAUDE.md — Soil Boring Log Extractor (custom .dlpk)
+
+> Persistent project context. Read before working in this repo.
+
+## 1. What this is
+
+A custom **Deep Learning Package (`.dlpk`)** for ArcGIS Pro's **Process Text Using AI
+Model** tool (GeoAI → Text Analysis). It reads soil boring log **PDFs** with
+**Anthropic Claude** and returns a structured feature class (one row per lithology
+layer) plus a GeoJSON. Origin: the working `soil_claude.dlpk` (class was
+`IncidentReports`, a leftover name from the Esri sample), repackaged here as a
+version-controlled, shareable project.
+
+**The point of this repo is delivery**: treat `src/` as source, build a **versioned**
+`.dlpk`, and make it easy to share, update, and re-target — without hand-editing a
+distributed `.dlpk`.
+
+## 2. Architecture
+
+- `src/SoilBoringExtractor.emd` — `{"InferenceFunction": "SoilBoringExtractor.py",
+  "ModelType": "ProcessText"}`. Two keys only (matches the proven package).
+- `src/SoilBoringExtractor.py` — the inference class implementing the five framework
+  methods: `__init__`, `initialize`, `getParameterInfo`, `getConfiguration`, `predict`.
+- `src/config/` — externalized configuration bundled into the `.dlpk`:
+  `settings.json` (model/fallback/max_tokens/temperature/endpoint),
+  `extraction_prompt.md` (the system prompt = domain knowledge),
+  `output_fields.json` (output attribute schema).
+- `build/build_dlpk.py` — stdlib-only build → `dist/*.dlpk`.
+
+**Runtime config precedence:** tool Model Argument (kwargs) → bundled `config/` →
+embedded default constant. Config loading is defensive: a missing/broken config file
+falls back to the embedded default and logs a warning; it never breaks a run.
+
+## 3. Two tiers of configurability (design intent)
+
+- **End user, in the Pro tool dialog, no `.dlpk` editing** — via Model Arguments
+  exposed by `getParameterInfo`: Claude API Key (required), Claude Model, Fallback
+  Model, Prompt File (optional path), Output Fields File (optional path).
+- **Solution owner, rebuild a variant** — edit `config/`, bump version, run the build.
+  This sets the defaults the end user sees, the extraction prompt, and the output
+  schema. Re-targeting to a new document type = rewrite `extraction_prompt.md` +
+  `output_fields.json`, rebuild.
+
+## 4. How Model Arguments work (verified against the tool UI)
+
+Whatever `getParameterInfo()` returns renders as editable **Model Arguments** rows in
+the geoprocessing dialog. Each dict's `name` is the kwarg key the value arrives under in
+`getConfiguration`/`predict`; `value` is the default shown; `required`/`displayName`/
+`description` drive the UI. This is how end users configure the tool without opening the
+package. (Confirmed from the tool dialog screenshot showing "Claude API Key" under
+Model Arguments.)
+
+## 5. Build & test
+
+```bash
+PY="C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe"
+"$PY" build/build_dlpk.py          # -> dist/SoilBoringExtractor-v<VERSION>.dlpk + dist/SoilBoringExtractor.dlpk
+"$PY" -m py_compile src/SoilBoringExtractor.py   # syntax check
+```
+
+Config-loading logic can be unit-tested off-Pro by stubbing `arcpy`/`requests`/
+`pandas`/`arcgis` and exercising `load_settings` / `load_extraction_prompt` /
+`load_output_fields` / `getConfiguration` (see the session that created this repo).
+**Actual tool behavior requires ArcGIS Pro (Advanced license)** — always smoke-test a
+build there before distributing (see `docs/UPDATING.md`).
+
+## 6. Delivery (chosen)
+
+- **GitHub Releases** — versioned, immutable `SoilBoringExtractor-v<VERSION>.dlpk`.
+- **Hosted auto-update** — replace a stable-named `SoilBoringExtractor.dlpk`
+  (AGO/Portal DLPK item, update in place). `.dlpk_remote` pointer is an option but its
+  exact schema is **not publicly documented — confirm in Pro before relying on it.**
+  See `docs/REMOTE-HOSTING.md`.
+- Audience: **external customers**, each bringing their own Anthropic key.
+
+## 7. Known gotchas / facts
+
+- **Renamed from `IncidentReports` → `SoilBoringExtractor`** (files + class together,
+  emd updated). Low risk, but the class-discovery mechanism inside the framework is
+  unverified — if the tool can't find the inference class after a rename, that's the
+  first suspect. First build must be smoke-tested in Pro.
+- **`ModelType: "ProcessText"`** matches the working package but is not in the older
+  published extensibility examples (which list three earlier text-analysis types).
+  Confirm against your Pro version.
+- **Depth unit-label mismatch**: `output_fields.json` aliases read `(m)` on
+  foot-named/foot-valued fields (`FromDepthFt`, `ToDepthFt`, Ground/Water/Hole Depth).
+  Carried over as-is from the original; the blog flags it. Align in config when known.
+- **Model defaults**: `claude-sonnet-4-6` / `claude-haiku-4-5` are current, valid IDs.
+  `temperature: 0.0` is valid for those. If a variant defaults to `claude-opus-4-8` or
+  `claude-sonnet-5`, those **reject sampling params** — set `"temperature": null` in
+  settings (the request omits temperature when null).
+- **`.dlpk` is a plain ZIP**; the original had `.py` + `.emd` at the zip root (no
+  subfolder). The build keeps files at root and adds `config/` beside them. `__file__`
+  in the `.py` resolves to the unpacked location, so `config/` sits next to it.
+- **Do not hand-edit a distributed `.dlpk`.** Edit `src/`, bump `VERSION` +
+  `__version__` + CHANGELOG, rebuild.
+
+## 8. Companion blog
+
+Accompanies an Esri blog draft; `docs/BLOG-ALIGNMENT.md` maps repo ↔ blog and tracks
+the draft's open items (ModelType, unit labels, code snippets) + a naming discrepancy
+(blog example `SoilBoring.py` vs repo `SoilBoringExtractor.py` — reconcile to one).
+Scripting is an Esri R&D collaboration; the companion blog carries the named attribution.
+
+## 9. Working style
+
+- **Don't break proven extraction logic.** `predict()`'s parsing is byte-for-byte the
+  working behavior; changes there need a Pro smoke test and ground-truth comparison.
+- **Prefer config edits over code edits** for prompts/fields/models.
+- **Verify capability claims against Esri docs**, not filenames or assumptions —
+  especially anything about `.dlpk_remote`, `ModelType`, and how the framework loads the
+  inference class.
+- Convert relative dates to absolute in notes. Update this file when you learn something.

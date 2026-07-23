@@ -1,0 +1,20 @@
+# Build artifacts — the .dlpk is produced by build/build_dlpk.py, not committed.
+# (Distribute versioned .dlpk via GitHub Releases, not the repo tree.)
+/dist/*.dlpk
+
+# Local secrets — never commit API keys.
+*.key
+.env
+.env.local
+secrets.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,4 @@
+{
+    "InferenceFunction": "SoilBoringExtractor.py",
+    "ModelType": "ProcessText"
+}

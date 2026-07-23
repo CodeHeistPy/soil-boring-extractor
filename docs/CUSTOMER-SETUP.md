@@ -1,0 +1,75 @@
+# Customer Setup — running the Soil Boring Log Extractor in ArcGIS Pro
+
+Audience: an end user in ArcGIS Pro. You do **not** need to open, unzip, or edit the
+`.dlpk`. You only need the package file, an Anthropic API key, and a feature class
+whose rows point at boring-log PDFs.
+
+## 1. Prerequisites
+
+- **ArcGIS Pro** with the **Advanced** license (Process Text Using AI Model requires it).
+- The **`SoilBoringExtractor.dlpk`** file (from your provider, a GitHub Release, or a
+  shared ArcGIS Online item).
+- An **Anthropic API key** — see [API-KEY-SETUP.md](API-KEY-SETUP.md).
+- Internet access from the machine running Pro (the tool calls the Anthropic API).
+
+> Security: only run `.dlpk` files from a source you trust — they contain executable
+> Python. Each PDF you process is sent to Anthropic; confirm your data and the
+> provider's terms allow it before using sensitive documents.
+
+## 2. Prepare your input
+
+Create (or use) a **feature class or table** with a text field containing the **full
+path to each boring-log PDF**, one row per PDF. Example field `PDFPath`:
+
+| OBJECTID | PDFPath |
+|---|---|
+| 1 | `C:\projects\logs\B-1.pdf` |
+| 2 | `C:\projects\logs\B-2.pdf` |
+
+Tips:
+- Use local paths the machine can read. A single PDF may contain multiple boreholes —
+  they will all be extracted.
+- Very large PDFs (approaching ~24 MB) may exceed the provider request limit; split if
+  needed.
+
+## 3. Run the tool
+
+1. Open **Geoprocessing → Process Text Using AI Model** (GeoAI → Text Analysis).
+2. **Input Layer or Table** — your feature class/table of PDF paths.
+3. **Input Model Definition File** — browse to `SoilBoringExtractor.dlpk`.
+4. **Output Layer or Table** — name your result.
+5. Set the field that holds the PDF path as the input text field (as prompted).
+6. Under **Model Arguments**, fill in:
+   - **Claude API Key** — your `sk-ant-...` key (required).
+   - **Claude Model** — leave the default, or override (e.g. `claude-opus-4-8`).
+   - **Fallback Model** — leave as-is unless you have a reason to change it.
+   - **Prompt File** / **Output Fields File** — leave blank to use what's packaged.
+7. Run.
+
+## 4. What you get
+
+A point feature class, **one row per lithology layer**, with header attributes
+(Boring Log #, Project, Location, dates, rig/method/driller, coordinates) repeated per
+layer, plus per-layer classification, depths, SPT, and core-recovery fields. Rows
+geolocate wherever the log provided coordinates. A GeoJSON export is also written
+next to the input PDFs.
+
+## 5. Reading the results
+
+- Each point carries its full ordered layer stack — configure a **popup** to show the
+  subsurface profile.
+- Symbolize by depth-to-refusal, dominant soil type, or groundwater encountered.
+- **Verify against the source.** LLM extraction is strong on stratigraphy but can be
+  tripped up by ambiguous header fields (e.g. two "location" fields on one form). Spot-
+  check a few logs against their PDFs, especially header fields, before relying on the
+  output for decisions.
+
+## 6. Troubleshooting
+
+| Symptom | Likely cause / fix |
+|---|---|
+| "Claude API key must be supplied…" | Fill in the **Claude API Key** Model Argument. |
+| 401 / authentication error | Bad or revoked key; regenerate (see API-KEY-SETUP.md). |
+| Empty / error rows | The PDF wasn't readable text, path was wrong, or it wasn't a `.pdf`. Check the `Error` field in the output. |
+| Model-not-found error | The **Claude Model** value is not a valid model id; clear it to use the default. |
+| Tool runs but tool needs Advanced license | Confirm your Pro license level. |

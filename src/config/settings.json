@@ -1,0 +1,9 @@
+{
+    "_comment": "Default runtime settings bundled in the .dlpk. End users can override 'model' and 'fallback_model' in the tool's Model Arguments without editing this file. To ship a customer-specific default, edit these values, bump VERSION, and rebuild.",
+    "model": "claude-sonnet-4-6",
+    "fallback_model": "claude-haiku-4-5",
+    "max_tokens": 8192,
+    "temperature": 0.0,
+    "api_endpoint_url": "https://api.anthropic.com/v1/messages",
+    "anthropic_version": "2023-06-01"
+}
