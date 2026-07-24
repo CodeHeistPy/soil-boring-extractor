@@ -66,7 +66,7 @@ Model Arguments.)
 
 ```bash
 PY="C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe"
-"$PY" build/build_dlpk.py          # -> dist/SoilBoringExtractor-v<VERSION>.dlpk + dist/SoilBoringExtractor.dlpk
+"$PY" build/build_dlpk.py          # -> dist/SoilBoringExtractor-Anthropic-v<VERSION>.dlpk (+ stable); add --provider openai|gemini for variants
 "$PY" -m py_compile src/SoilBoringExtractor.py   # syntax check
 ```
 
@@ -78,8 +78,8 @@ build there before distributing (see `docs/UPDATING.md`).
 
 ## 6. Delivery (chosen)
 
-- **GitHub Releases** — versioned, immutable `SoilBoringExtractor-v<VERSION>.dlpk`.
-- **Hosted auto-update** — replace a stable-named `SoilBoringExtractor.dlpk`
+- **GitHub Releases** — versioned, immutable `SoilBoringExtractor-<Provider>-v<VERSION>.dlpk`.
+- **Hosted auto-update** — replace a stable-named `SoilBoringExtractor-<Provider>.dlpk`
   (AGO/Portal DLPK item, update in place). `.dlpk_remote` pointer is an option but its
   exact schema is **not publicly documented — confirm in Pro before relying on it.**
   See `docs/REMOTE-HOSTING.md`.

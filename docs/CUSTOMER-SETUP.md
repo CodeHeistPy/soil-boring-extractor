@@ -7,8 +7,9 @@ whose rows point at boring-log PDFs.
 ## 1. Prerequisites
 
 - **ArcGIS Pro** with the **Advanced** license (Process Text Using AI Model requires it).
-- The **`SoilBoringExtractor.dlpk`** file (from your provider, a GitHub Release, or a
-  shared ArcGIS Online item).
+- The **`SoilBoringExtractor-*.dlpk`** file you were sent (e.g.
+  `SoilBoringExtractor-Anthropic.dlpk`, `-OpenAI`, or `-Gemini`), from your provider, a
+  GitHub Release, or a shared ArcGIS Online item.
 - An **Anthropic API key** — see [API-KEY-SETUP.md](API-KEY-SETUP.md).
 - Internet access from the machine running Pro (the tool calls the Anthropic API).
 
@@ -36,7 +37,7 @@ Tips:
 
 1. Open **Geoprocessing → Process Text Using AI Model** (GeoAI → Text Analysis).
 2. **Input Layer or Table** — your feature class/table of PDF paths.
-3. **Input Model Definition File** — browse to `SoilBoringExtractor.dlpk`.
+3. **Input Model Definition File** — browse to the `SoilBoringExtractor-*.dlpk` you were sent.
 4. **Output Layer or Table** — name your result.
 5. Set the field that holds the PDF path as the input text field (as prompted).
 6. Under **Model Arguments**, fill in:

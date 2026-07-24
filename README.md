@@ -82,9 +82,12 @@ soil-boring-extractor/
 "C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe" build/build_dlpk.py
 ```
 
-Produces:
-- `dist/SoilBoringExtractor-v<VERSION>.dlpk` — immutable, attach to a GitHub Release
-- `dist/SoilBoringExtractor.dlpk` — stable filename for the hosted/auto-update slot
+Produces (every artifact is named by its default provider):
+- `dist/SoilBoringExtractor-Anthropic-v<VERSION>.dlpk` — immutable, attach to a GitHub Release
+- `dist/SoilBoringExtractor-Anthropic.dlpk` — stable filename for the hosted/auto-update slot
+
+Add `--provider openai` or `--provider gemini` for the turnkey OpenAI/Gemini variants
+(`SoilBoringExtractor-OpenAI-*`, `-Gemini-*`). See [docs/UPDATING.md](docs/UPDATING.md).
 
 ## Prerequisites (end user)
 

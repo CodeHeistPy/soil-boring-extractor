@@ -6,10 +6,10 @@ A .dlpk is just a ZIP of the inference function (.py), the model definition
 those files, validates that the .emd points at a real .py, and writes artifacts
 to dist/.
 
-Default build (Anthropic default provider):
+Default build (Anthropic default provider — named by provider like every artifact):
     python build/build_dlpk.py
-      -> dist/SoilBoringExtractor-v<VERSION>.dlpk   (immutable, for a GitHub Release)
-      -> dist/SoilBoringExtractor.dlpk              (stable name for hosting)
+      -> dist/SoilBoringExtractor-Anthropic-v<VERSION>.dlpk   (immutable, for a GitHub Release)
+      -> dist/SoilBoringExtractor-Anthropic.dlpk             (stable name for hosting)
 
 Provider variant (pre-set the default provider so a customer just adds their key):
     python build/build_dlpk.py --provider openai
@@ -119,14 +119,20 @@ def main():
     entries = collect_files()
     validate(entries)
 
-    settings_override = None
-    suffix = ""
-    if args.provider:
-        settings_override = settings_with_provider(args.provider)
-        suffix = "-" + PROVIDER_LABEL[args.provider]
-        print(f"Building {PKG}{suffix} v{version}  (default provider = {args.provider})")
-    else:
-        print(f"Building {PKG} v{version}  (default provider from settings.json)")
+    # Every artifact is named by its default provider (Anthropic/OpenAI/Gemini), so the
+    # set is symmetric and there is no ambiguous unnamed file. Without --provider, the
+    # default provider comes from config/settings.json.
+    base_provider = "anthropic"
+    try:
+        with open(os.path.join(SRC, "config", "settings.json"), "r", encoding="utf-8") as f:
+            base_provider = (json.load(f).get("provider") or "anthropic").lower()
+    except Exception:
+        pass
+    effective_provider = (args.provider or base_provider).lower()
+    suffix = "-" + PROVIDER_LABEL.get(effective_provider, effective_provider.capitalize())
+
+    settings_override = settings_with_provider(args.provider) if args.provider else None
+    print(f"Building {PKG}{suffix} v{version}  (default provider = {effective_provider})")
     for _p, arc in entries:
         print(f"  + {arc}")
 

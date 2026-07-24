@@ -4,9 +4,9 @@ Reusable getting-started email for customers. Fill the `[bracketed]` placeholder
 attach the right `.dlpk` (or paste the repo link once it's public), and drop in the
 repo/blog links when they're live.
 
-- **Which file to attach:** the universal `SoilBoringExtractor-v<VERSION>.dlpk` (customer
-  sets Provider), or a turnkey variant — `SoilBoringExtractor-OpenAI-...` /
-  `-Gemini-...` — so they only paste a key.
+- **Which file to attach:** a provider file — `SoilBoringExtractor-Anthropic-v<VERSION>.dlpk`,
+  `-OpenAI-...`, or `-Gemini-...`. Each defaults to that provider (the customer only pastes
+  a key) but they can still switch provider in the tool.
 - **Links to fill when live:** GitHub repo, blog post.
 
 ---

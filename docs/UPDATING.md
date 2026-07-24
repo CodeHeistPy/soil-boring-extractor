@@ -49,8 +49,10 @@ prompt/model/bugfix = **patch**.
 "C:\Program Files\ArcGIS\Pro\bin\Python\envs\arcgispro-py3\python.exe" build/build_dlpk.py
 ```
 
-The script validates the `.emd` and bundled JSON, then writes
-`dist/SoilBoringExtractor-v<VERSION>.dlpk` and `dist/SoilBoringExtractor.dlpk`.
+The script validates the `.emd` and bundled JSON, then writes artifacts named by the
+default provider (from `config/settings.json`) — e.g.
+`dist/SoilBoringExtractor-Anthropic-v<VERSION>.dlpk` and
+`dist/SoilBoringExtractor-Anthropic.dlpk`.
 
 ### Provider variants (turnkey per-provider files)
 
@@ -60,7 +62,7 @@ enter their API key), build a variant:
 ```bash
 python build/build_dlpk.py --provider openai   # -> dist/SoilBoringExtractor-OpenAI-v<VERSION>.dlpk (+ stable name)
 python build/build_dlpk.py --provider gemini   # -> dist/SoilBoringExtractor-Gemini-v<VERSION>.dlpk
-python build/build_dlpk.py                      # default (Anthropic) -> dist/SoilBoringExtractor-v<VERSION>.dlpk
+python build/build_dlpk.py                      # default (Anthropic) -> dist/SoilBoringExtractor-Anthropic-v<VERSION>.dlpk
 ```
 
 A variant is identical to the base package except for the top-level `provider` field
@@ -90,8 +92,8 @@ The build cannot verify ArcGIS runtime behavior. Before distributing, in Pro:
 ## 5. Release
 
 - **GitHub:** commit, tag `v<VERSION>`, create a Release, attach
-  `SoilBoringExtractor-v<VERSION>.dlpk`. Customers download a known, immutable version.
-- **Hosted auto-update:** replace the hosted file with `SoilBoringExtractor.dlpk`
+  `SoilBoringExtractor-<Provider>-v<VERSION>.dlpk`. Customers download a known, immutable version.
+- **Hosted auto-update:** replace the hosted file with `SoilBoringExtractor-<Provider>.dlpk`
   (stable name). See [REMOTE-HOSTING.md](REMOTE-HOSTING.md).
 
 Tell customers what changed (link the CHANGELOG entry). If the output schema changed,

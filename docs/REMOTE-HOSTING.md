@@ -10,8 +10,9 @@ lanes, used together:
 
 ## Lane 1 — GitHub Releases (source of truth + versioned artifacts)
 
-- Source lives in this repo; each release tags a version and attaches
-  `SoilBoringExtractor-v<VERSION>.dlpk`.
+- Source lives in this repo; each release tags a version and attaches the
+  provider-named artifacts, e.g. `SoilBoringExtractor-Anthropic-v<VERSION>.dlpk`
+  (and `-OpenAI-` / `-Gemini-` variants).
 - Customers download the specific version they want and browse to it in the tool.
 - Best for: traceability, letting a customer pin a version, and internal review.
 
@@ -22,8 +23,9 @@ lanes, used together:
 A `.dlpk` is a first-class ArcGIS item type. This is the cleanest hosted path,
 especially for customers inside your organization or a shared org.
 
-1. In ArcGIS Pro or ArcGIS Online, **add `SoilBoringExtractor.dlpk` as a Deep Learning
-   Package item** (Content → New item → your file, or share from Pro).
+1. In ArcGIS Pro or ArcGIS Online, **add the provider file** (e.g.
+   `SoilBoringExtractor-Anthropic.dlpk`) **as a Deep Learning Package item**
+   (Content → New item → your file, or share from Pro).
 2. **Share** it to the appropriate group(s) / audience.
 3. Customers reference the hosted item in **Process Text Using AI Model** (the tool
    accepts a model definition stored locally *or hosted on your portal / ArcGIS Living
@@ -54,13 +56,14 @@ pointer and always resolve to the current hosted package.
 ## Recommended combined flow
 
 ```
-build  ->  SoilBoringExtractor-v1.2.0.dlpk   -> GitHub Release (immutable, versioned)
-       ->  SoilBoringExtractor.dlpk          -> replace the hosted AGO/Portal item
-                                                 (same item, customers get latest)
+build  ->  SoilBoringExtractor-Anthropic-v1.2.0.dlpk  -> GitHub Release (immutable, versioned)
+       ->  SoilBoringExtractor-Anthropic.dlpk          -> replace the hosted AGO/Portal item
+                                                           (same item, customers get latest)
 ```
 
-Keep the **stable-named** file (`SoilBoringExtractor.dlpk`) as the hosted slot and the
-**versioned** file for releases. The build produces both every time.
+Keep the **stable-named** file (e.g. `SoilBoringExtractor-Anthropic.dlpk`) as the hosted
+slot and the **versioned** file for releases. The build produces both every time, per
+provider (`--provider openai|gemini` for the others).
 
 ## What "auto-update" does and doesn't mean
 
