@@ -5,11 +5,20 @@
 ## 1. What this is
 
 A custom **Deep Learning Package (`.dlpk`)** for ArcGIS Pro's **Process Text Using AI
-Model** tool (GeoAI → Text Analysis). It reads soil boring log **PDFs** with
-**Anthropic Claude** and returns a structured feature class (one row per lithology
+Model** tool (GeoAI → Text Analysis). It reads soil boring log **PDFs** with an LLM
+provider — **Anthropic Claude** (default), **OpenAI**, or **Google Gemini** — chosen by
+the end user at runtime, and returns a structured feature class (one row per lithology
 layer) plus a GeoJSON. Origin: the working `soil_claude.dlpk` (class was
 `IncidentReports`, a leftover name from the Esri sample), repackaged here as a
 version-controlled, shareable project.
+
+**Multi-provider (v1.1.0):** a provider-adapter layer (`build_provider_request` /
+`parse_provider_response`, `SUPPORTED_PROVIDERS`) handles each provider's endpoint,
+auth header, PDF embedding, JSON-mode, and response shape. Per-provider defaults live in
+`config/settings.json` under `providers` (deep-merged over `DEFAULT_PROVIDERS`), so
+endpoints/models are correctable without a code edit if a provider API drifts. Anthropic
+is byte-for-byte the proven path; **OpenAI/Gemini are verified against current docs but
+not yet run against a live key** — smoke-test each provider before relying on it.
 
 **The point of this repo is delivery**: treat `src/` as source, build a **versioned**
 `.dlpk`, and make it easy to share, update, and re-target — without hand-editing a
@@ -34,8 +43,8 @@ falls back to the embedded default and logs a warning; it never breaks a run.
 ## 3. Two tiers of configurability (design intent)
 
 - **End user, in the Pro tool dialog, no `.dlpk` editing** — via Model Arguments
-  exposed by `getParameterInfo`: Claude API Key (required), Claude Model, Fallback
-  Model, Prompt File (optional path), Output Fields File (optional path).
+  exposed by `getParameterInfo`: Provider (anthropic/openai/gemini), API Key (required),
+  Model, Fallback Model, Prompt File (optional path), Output Fields File (optional path).
 - **Solution owner, rebuild a variant** — edit `config/`, bump version, run the build.
   This sets the defaults the end user sees, the extraction prompt, and the output
   schema. Re-targeting to a new document type = rewrite `extraction_prompt.md` +

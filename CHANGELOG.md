@@ -10,6 +10,37 @@ All notable changes to the Soil Boring Log Extractor `.dlpk`. This project follo
 Keep this in sync with the `VERSION` file and `__version__` in
 `src/SoilBoringExtractor.py`.
 
+## [1.1.0] — 2026-07-23
+
+### Added
+- **Multi-provider support.** The end user picks **Provider** (`anthropic`, `openai`,
+  or `gemini`) + **Model** + a matching **API Key** at runtime, all as Model Arguments —
+  no dlpk editing. A provider-adapter layer handles each provider's endpoint, auth
+  header, PDF embedding, JSON-mode, and response shape:
+  - Anthropic — `/v1/messages`, `x-api-key`, base64 `document` block (unchanged/proven).
+  - OpenAI — `/v1/chat/completions`, `Authorization: Bearer`, `{type:"file"}` base64
+    data-URI, `max_completion_tokens`, `response_format:{type:"json_object"}`.
+  - Gemini — `:generateContent?key=`, `inline_data` base64 PDF, `system_instruction`,
+    `generationConfig.responseMimeType:"application/json"`.
+- Per-provider defaults (endpoint, model, fallback, max_tokens, temperature) in
+  `config/settings.json` (now a `providers` map), overridable at runtime; endpoints are
+  config-driven so a provider API change can be corrected without a code edit.
+
+### Changed
+- `getParameterInfo` adds the **Provider** argument and renames the provider-specific
+  labels: "Claude API Key" → **API Key**, "Claude Model" → **Model**.
+- `settings.json` restructured from flat keys to `{provider, providers:{...}}`
+  (deep-merged over embedded defaults; a partial provider block inherits missing keys).
+
+### Notes / verify
+- OpenAI and Gemini paths are implemented against each provider's **current** documented
+  PDF-input format but have **not** been run against a live key here — smoke-test each
+  provider you intend to use (same as the Anthropic Pro smoke test). PDF support and
+  size limits differ per provider (Anthropic ~32 MB request; Gemini inline up to 50 MB /
+  1000 pages; OpenAI via the file content part).
+- The bundled `openai`/`gemini` default model ids are placeholders — set them to a model
+  your key can access. The Anthropic default (`claude-sonnet-4-6`) is verified current.
+
 ## [1.0.0] — 2026-07-23
 
 First versioned, source-controlled release. Repackages the working

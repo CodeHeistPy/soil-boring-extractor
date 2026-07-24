@@ -1,9 +1,27 @@
 {
-    "_comment": "Default runtime settings bundled in the .dlpk. End users can override 'model' and 'fallback_model' in the tool's Model Arguments without editing this file. To ship a customer-specific default, edit these values, bump VERSION, and rebuild.",
-    "model": "claude-sonnet-4-6",
-    "fallback_model": "claude-haiku-4-5",
-    "max_tokens": 8192,
-    "temperature": 0.0,
-    "api_endpoint_url": "https://api.anthropic.com/v1/messages",
-    "anthropic_version": "2023-06-01"
+    "_comment": "Bundled defaults. End users pick provider + model + matching API key in the tool's Model Arguments (no dlpk editing). To ship a customer-specific default, edit here, bump VERSION, and rebuild. temperature: null omits the sampling parameter (required for models that reject it, e.g. OpenAI reasoning models, Claude Opus 4.8 / Sonnet 5). The openai/gemini model ids are placeholders - set them to a model your key can access.",
+    "provider": "anthropic",
+    "providers": {
+        "anthropic": {
+            "endpoint": "https://api.anthropic.com/v1/messages",
+            "model": "claude-sonnet-4-6",
+            "fallback_model": "claude-haiku-4-5",
+            "max_tokens": 8192,
+            "temperature": 0.0
+        },
+        "openai": {
+            "endpoint": "https://api.openai.com/v1/chat/completions",
+            "model": "gpt-5.6",
+            "fallback_model": "",
+            "max_tokens": 8192,
+            "temperature": null
+        },
+        "gemini": {
+            "endpoint": "https://generativelanguage.googleapis.com/v1beta/models",
+            "model": "gemini-2.5-flash",
+            "fallback_model": "",
+            "max_tokens": 8192,
+            "temperature": null
+        }
+    }
 }

@@ -2,9 +2,10 @@
 
 A custom **Deep Learning Package (`.dlpk`)** for the **Process Text Using AI Model**
 tool in the ArcGIS Pro GeoAI toolbox. It reads soil boring log **PDFs** linked in a
-feature class, sends each to **Anthropic Claude**, and returns a structured feature
-class — one row per lithology layer (classification, depths, SPT, core recovery,
-coordinates), plus a GeoJSON export.
+feature class, sends each to an **LLM provider** (Anthropic Claude, OpenAI, or Google
+Gemini — the end user's choice), and returns a structured feature class — one row per
+lithology layer (classification, depths, SPT, core recovery, coordinates), plus a
+GeoJSON export.
 
 This repo exists to make the `.dlpk` **easy to share, deliver, update, and
 re-target** — treating the source (`.py` + `.emd` + `config/`) as the thing under
@@ -22,7 +23,7 @@ inside the `.dlpk`, so you rarely edit the Python:
 
 | File | Controls | Who changes it |
 |---|---|---|
-| `src/config/settings.json` | Default model, fallback model, max tokens, endpoint | Solution owner (rebuild) |
+| `src/config/settings.json` | Default **provider** + per-provider endpoint/model/fallback/tokens | Solution owner (rebuild) |
 | `src/config/extraction_prompt.md` | **What to extract** (the domain knowledge) | Solution owner (rebuild) |
 | `src/config/output_fields.json` | Output attribute-table schema | Solution owner (rebuild) |
 
@@ -31,11 +32,17 @@ geoprocessing tool — no need to open the `.dlpk` at all:
 
 | Model Argument | Purpose |
 |---|---|
-| **Claude API Key** (required) | Each customer supplies their own key |
-| **Claude Model** | Override the default model for this run |
-| **Fallback Model** | Model used if the primary is unavailable |
+| **Provider** | `anthropic`, `openai`, or `gemini` |
+| **API Key** (required) | Key for the chosen provider — each customer supplies their own |
+| **Model** | Override the default model for this run |
+| **Fallback Model** | Model used if the primary is unavailable (same provider) |
 | **Prompt File** (optional) | Point at a different prompt `.md`/`.txt` on disk for this run |
 | **Output Fields File** (optional) | Point at a different field-schema JSON for this run |
+
+> **Providers.** Anthropic is the proven default. OpenAI and Gemini adapters are built to
+> each provider's current PDF-input format but need a live smoke test per provider before
+> you rely on them; PDF support and limits differ by provider. See
+> [docs/API-KEY-SETUP.md](docs/API-KEY-SETUP.md).
 
 Precedence at runtime: **tool Model Argument → bundled `config/` → embedded default.**
 A missing config file always falls back to the embedded default, so the package can

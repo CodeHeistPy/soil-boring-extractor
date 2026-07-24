@@ -40,8 +40,9 @@ Tips:
 4. **Output Layer or Table** — name your result.
 5. Set the field that holds the PDF path as the input text field (as prompted).
 6. Under **Model Arguments**, fill in:
-   - **Claude API Key** — your `sk-ant-...` key (required).
-   - **Claude Model** — leave the default, or override (e.g. `claude-opus-4-8`).
+   - **Provider** — `anthropic`, `openai`, or `gemini` (leave the default if unsure).
+   - **API Key** — a key for the chosen provider (required). See [API-KEY-SETUP.md](API-KEY-SETUP.md).
+   - **Model** — leave the default, or set a model that provider/key can access.
    - **Fallback Model** — leave as-is unless you have a reason to change it.
    - **Prompt File** / **Output Fields File** — leave blank to use what's packaged.
 7. Run.

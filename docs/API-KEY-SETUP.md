@@ -1,19 +1,32 @@
-# API Key Setup — Anthropic Claude
+# API Key Setup — provider keys
 
-The package does **not** contain an API key. Each customer supplies their own so usage
-is billed to their account and the key is never baked into a shared file.
+The package supports three providers. The end user picks **Provider** in the tool and
+supplies a **matching API Key**. The package does **not** contain a key — each customer
+supplies their own so usage is billed to their account and no key is baked into a shared
+file. Pick **one** provider per run and use its key.
 
-## Get a key
+| Provider (`Provider` value) | Where to get a key | Key looks like |
+|---|---|---|
+| `anthropic` | https://console.anthropic.com → API Keys | `sk-ant-...` |
+| `openai` | https://platform.openai.com → API keys | `sk-...` |
+| `gemini` | https://aistudio.google.com → Get API key | Google AI Studio key |
 
-1. Sign in at **https://console.anthropic.com** (create an organization if needed).
-2. Ensure the workspace has **billing / credits** enabled.
-3. Go to **API Keys → Create Key**. Copy the value (starts with `sk-ant-...`).
-   You only see the full value once — store it in a password manager.
+For any provider, make sure the account has **billing / credits** enabled, then create a
+key and store it in a password manager (you usually see the full value only once).
 
 ## Supply the key to the tool
 
-In **Process Text Using AI Model → Model Arguments → Claude API Key**, paste the key.
-That's it — it is used only for that run and is not stored in the `.dlpk`.
+In **Process Text Using AI Model → Model Arguments**:
+1. Set **Provider** to `anthropic`, `openai`, or `gemini` (or leave the packaged default).
+2. Paste the matching key into **API Key**.
+3. Optionally set **Model** to a model that provider/key can access.
+
+The key is used only for that run and is not stored in the `.dlpk`.
+
+> **Provider status:** Anthropic is the proven path. OpenAI and Gemini are implemented to
+> each provider's current documented PDF-input format but should be smoke-tested with a
+> live key before you rely on them. Not every model accepts PDFs, and PDF size limits
+> differ by provider — start with a small batch.
 
 The key is accepted under any of these Model Argument names (first non-empty wins),
 which is useful if you script the tool:

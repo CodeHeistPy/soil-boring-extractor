@@ -10,7 +10,7 @@ from arcgis.features import FeatureSet
 
 # Package version. Keep in sync with the VERSION file and CHANGELOG.md at the
 # repo root. The build script stamps this value into the .emd metadata.
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 # --- SYSTEM PROMPTS ---
 # This prompt instructs the LLM to read the provided PDF and extract information
@@ -580,15 +580,147 @@ DEFAULT_OUTPUT_FIELDS = [
     {"name": "Error", "type": "esriFieldTypeString", "alias": "Error Message"}
 ]
 
+# --- Providers ---------------------------------------------------------------
+# The tool supports multiple LLM providers. Anthropic is the proven default;
+# OpenAI and Gemini are additive. Endpoints/model defaults live here (and in
+# config/settings.json, which overrides these) so they can be corrected without a
+# code change if a provider's API drifts. The end user picks provider + model +
+# matching API key at runtime via the tool's Model Arguments.
+SUPPORTED_PROVIDERS = ("anthropic", "openai", "gemini")
+
+# temperature None => omitted from the request (some models reject sampling params).
+# Non-Anthropic default model ids are placeholders — set them to a model your key can
+# access. The user normally supplies the model at runtime anyway.
+DEFAULT_PROVIDERS = {
+    "anthropic": {
+        "endpoint": "https://api.anthropic.com/v1/messages",
+        "model": "claude-sonnet-4-6",
+        "fallback_model": "claude-haiku-4-5",
+        "max_tokens": 8192,
+        "temperature": 0.0,
+    },
+    "openai": {
+        "endpoint": "https://api.openai.com/v1/chat/completions",
+        "model": "gpt-5.6",
+        "fallback_model": "",
+        "max_tokens": 8192,
+        "temperature": None,
+    },
+    "gemini": {
+        "endpoint": "https://generativelanguage.googleapis.com/v1beta/models",
+        "model": "gemini-2.5-flash",
+        "fallback_model": "",
+        "max_tokens": 8192,
+        "temperature": None,
+    },
+}
+
 # --- Default runtime settings (used when config/settings.json is absent) ---
 DEFAULT_SETTINGS = {
-    "model": "claude-sonnet-4-6",
-    "fallback_model": "claude-haiku-4-5",
-    "max_tokens": 8192,
-    "temperature": 0.0,
-    "api_endpoint_url": "https://api.anthropic.com/v1/messages",
-    "anthropic_version": "2023-06-01",
+    "provider": "anthropic",
+    "providers": DEFAULT_PROVIDERS,
 }
+
+
+def provider_defaults(provider):
+    """Embedded defaults for a provider; anthropic if unknown."""
+    return DEFAULT_PROVIDERS.get((provider or "anthropic").lower(), DEFAULT_PROVIDERS["anthropic"])
+
+
+def build_provider_request(provider, model, system_prompt, instruction, base64_pdf,
+                           max_tokens, temperature, api_key, endpoint):
+    """Return (url, headers, json_body) for the selected provider's PDF request."""
+    provider = (provider or "anthropic").lower()
+
+    if provider == "anthropic":
+        body = {
+            "model": model,
+            "max_tokens": max_tokens,
+            "system": system_prompt,
+            "messages": [{
+                "role": "user",
+                "content": [
+                    {"type": "document", "source": {"type": "base64",
+                                                    "media_type": "application/pdf",
+                                                    "data": base64_pdf}},
+                    {"type": "text", "text": instruction},
+                ],
+            }],
+        }
+        if temperature is not None:
+            body["temperature"] = temperature
+        headers = {"Content-Type": "application/json", "x-api-key": api_key,
+                   "anthropic-version": "2023-06-01"}
+        return endpoint, headers, body
+
+    if provider == "openai":
+        data_uri = "data:application/pdf;base64," + base64_pdf
+        body = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": [
+                    {"type": "file", "file": {"filename": "document.pdf", "file_data": data_uri}},
+                    {"type": "text", "text": instruction},
+                ]},
+            ],
+            "max_completion_tokens": max_tokens,
+            "response_format": {"type": "json_object"},
+        }
+        if temperature is not None:
+            body["temperature"] = temperature
+        headers = {"Content-Type": "application/json", "Authorization": "Bearer " + api_key}
+        return endpoint, headers, body
+
+    if provider == "gemini":
+        gen = {"maxOutputTokens": max_tokens, "responseMimeType": "application/json"}
+        if temperature is not None:
+            gen["temperature"] = temperature
+        body = {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"parts": [
+                {"text": instruction},
+                {"inline_data": {"mime_type": "application/pdf", "data": base64_pdf}},
+            ]}],
+            "generationConfig": gen,
+        }
+        # Gemini carries the model in the path and the key as a query parameter.
+        url = endpoint.rstrip("/") + "/" + model + ":generateContent?key=" + api_key
+        return url, {"Content-Type": "application/json"}, body
+
+    raise ValueError("Unsupported provider '%s'. Supported: %s"
+                     % (provider, ", ".join(SUPPORTED_PROVIDERS)))
+
+
+def parse_provider_response(provider, response_json):
+    """Return (text, normalized_stop). normalized_stop is 'max_tokens' when the
+    response was truncated (caller retries with a higher limit), else 'ok'."""
+    provider = (provider or "anthropic").lower()
+
+    if provider == "anthropic":
+        blocks = response_json.get("content", []) or []
+        text = "\n".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
+        stop = "max_tokens" if response_json.get("stop_reason") == "max_tokens" else "ok"
+        return text, stop
+
+    if provider == "openai":
+        choices = response_json.get("choices", []) or []
+        if not choices:
+            return "", "ok"
+        text = ((choices[0].get("message", {}) or {}).get("content", "") or "").strip()
+        stop = "max_tokens" if choices[0].get("finish_reason") == "length" else "ok"
+        return text, stop
+
+    if provider == "gemini":
+        cands = response_json.get("candidates", []) or []
+        if not cands:
+            return "", "ok"
+        parts = ((cands[0].get("content", {}) or {}).get("parts", []) or [])
+        text = "\n".join(p.get("text", "") for p in parts if "text" in p).strip()
+        stop = "max_tokens" if cands[0].get("finishReason") == "MAX_TOKENS" else "ok"
+        return text, stop
+
+    raise ValueError("Unsupported provider '%s'." % provider)
 
 
 def _package_dir():
@@ -600,13 +732,26 @@ def _package_dir():
 
 
 def load_settings(base_dir=None):
-    """Merge config/settings.json over DEFAULT_SETTINGS. Never raises."""
-    settings = dict(DEFAULT_SETTINGS)
+    """Deep-merge config/settings.json over DEFAULT_SETTINGS. Never raises.
+
+    Config wins per key; a partially-specified provider block inherits the missing
+    keys (endpoint/model/etc.) from the embedded defaults. `temperature: null` is
+    preserved as None (meaning: omit the sampling parameter)."""
+    settings = json.loads(json.dumps(DEFAULT_SETTINGS))  # deep copy
     path = os.path.join(base_dir or _package_dir(), "config", "settings.json")
     try:
         with open(path, "r", encoding="utf-8") as f:
             loaded = json.load(f)
-        settings.update({k: v for k, v in loaded.items() if v is not None or k == "temperature"})
+        if isinstance(loaded, dict):
+            if loaded.get("provider"):
+                settings["provider"] = loaded["provider"]
+            if isinstance(loaded.get("providers"), dict):
+                for name, pc in loaded["providers"].items():
+                    if not isinstance(pc, dict):
+                        continue
+                    merged = dict(settings["providers"].get(name, {}))
+                    merged.update(pc)  # includes temperature: null -> None
+                    settings["providers"][name] = merged
     except FileNotFoundError:
         pass
     except Exception as e:
@@ -686,32 +831,43 @@ class SoilBoringExtractor:
         customer-specific package can pre-fill them.
         """
         settings = load_settings()
+        default_provider = settings.get('provider', 'anthropic')
+        pdef = settings.get('providers', {}).get(default_provider) or provider_defaults(default_provider)
         return [
+            {
+                'name': 'provider',
+                'dataType': 'string',
+                'value': default_provider,
+                'required': False,
+                'displayName': 'Provider',
+                'description': 'LLM provider: anthropic, openai, or gemini. The API Key below must be a '
+                               'key for the chosen provider. Leave as-is to use the packaged default.'
+            },
             {
                 'name': 'ai_connection_file',
                 'dataType': 'string',
                 'value': '',
                 'required': True,
-                'displayName': 'Claude API Key',
-                'description': 'Your Anthropic Claude API key (starts with sk-ant-...). '
-                               'Each customer supplies their own key here; it is not stored in the package.'
+                'displayName': 'API Key',
+                'description': 'API key for the chosen Provider (Anthropic sk-ant-..., OpenAI sk-..., or a '
+                               'Google AI Studio key). Supplied per run; it is not stored in the package.'
             },
             {
                 'name': 'model_name',
                 'dataType': 'string',
-                'value': settings['model'],
+                'value': pdef.get('model', ''),
                 'required': False,
-                'displayName': 'Claude Model',
-                'description': 'Anthropic model id, e.g. claude-sonnet-4-6, claude-haiku-4-5, '
-                               'claude-opus-4-8. Leave as-is to use the packaged default.'
+                'displayName': 'Model',
+                'description': 'Model id for the chosen provider (e.g. claude-sonnet-4-6, a gpt-* model, or '
+                               'a gemini-* model). Leave as-is to use the packaged default.'
             },
             {
                 'name': 'fallback_model',
                 'dataType': 'string',
-                'value': settings['fallback_model'],
+                'value': pdef.get('fallback_model', ''),
                 'required': False,
                 'displayName': 'Fallback Model',
-                'description': 'Model used automatically if the primary model is unavailable.'
+                'description': 'Model used automatically if the primary model is unavailable (same provider).'
             },
             {
                 'name': 'prompt_file',
@@ -747,14 +903,32 @@ class SoilBoringExtractor:
         base_dir = kwargs.get('config_dir') or _package_dir()
         settings = load_settings(base_dir)
 
-        # Non-empty kwarg wins over the packaged default.
-        self.model_name = (kwargs.get('model_name') or '').strip() or settings['model']
-        self.fallback_model = (kwargs.get('fallback_model') or '').strip() or settings['fallback_model']
-        self.max_tokens = int(kwargs.get('max_tokens') or settings['max_tokens'])
-        temp = kwargs.get('temperature', settings.get('temperature'))
-        self.temperature = float(temp) if temp is not None and str(temp) != '' else None
-        self.api_endpoint_url = settings['api_endpoint_url']
-        self.anthropic_version = settings['anthropic_version']
+        provider = (kwargs.get('provider') or '').strip().lower() or settings.get('provider') or 'anthropic'
+        if provider not in SUPPORTED_PROVIDERS:
+            msg = "Unsupported provider '%s'. Choose one of: %s" % (provider, ", ".join(SUPPORTED_PROVIDERS))
+            arcpy.AddError(msg)
+            raise ValueError(msg)
+        self.provider = provider
+
+        pdef = provider_defaults(provider)
+        pcfg = settings.get('providers', {}).get(provider, {}) or {}
+
+        def pick(key):
+            v = pcfg.get(key)
+            return v if v is not None else pdef.get(key)
+
+        # Non-empty kwarg (tool Model Argument) wins over packaged provider config.
+        self.model_name = (kwargs.get('model_name') or '').strip() or pick('model')
+        self.fallback_model = (kwargs.get('fallback_model') or '').strip() or (pick('fallback_model') or '')
+        self.api_endpoint_url = (kwargs.get('api_endpoint') or '').strip() or pick('endpoint')
+        self.max_tokens = int(kwargs.get('max_tokens') or pick('max_tokens') or 8192)
+
+        # temperature: explicit kwarg wins; else provider config (null -> omitted).
+        if 'temperature' in kwargs and str(kwargs.get('temperature')).strip() not in ('', 'None'):
+            self.temperature = float(kwargs.get('temperature'))
+        else:
+            t = pcfg.get('temperature', pdef.get('temperature'))
+            self.temperature = float(t) if (t is not None and str(t) != '') else None
 
         # Prompt and output-field schema: optional per-run override file, else bundled, else embedded.
         self.extraction_prompt = load_extraction_prompt(base_dir, (kwargs.get('prompt_file') or '').strip() or None)
@@ -762,13 +936,14 @@ class SoilBoringExtractor:
 
         self.api_key = resolve_api_key(kwargs)
         if not self.api_key:
-            msg = ("Claude API key must be supplied in the tool's Model Arguments "
-                   "(Claude API Key), or via claude_api_key / anthropic_api_key / api_key.")
+            msg = ("An API key for the '%s' provider must be supplied in the tool's Model Arguments "
+                   "(API Key), or via claude_api_key / anthropic_api_key / api_key." % provider)
             arcpy.AddMessage(msg)
             raise ValueError(msg)
 
         arcpy.AddMessage(f"SoilBoringExtractor v{__version__}")
-        arcpy.AddMessage(f"Using Claude model: {self.model_name} (fallback: {self.fallback_model})")
+        arcpy.AddMessage(f"Provider: {self.provider} | model: {self.model_name} | fallback: {self.fallback_model or '(none)'}")
+        arcpy.AddMessage(f"Endpoint: {self.api_endpoint_url}")
         arcpy.AddMessage(f"API Key configured (last 4 chars): ...{self.api_key[-4:] if self.api_key else 'None'}")
 
         kwargs['batch_size'] = 50
@@ -832,59 +1007,32 @@ class SoilBoringExtractor:
                     })
                     continue
 
-                # 2. Construct payload for Claude API
+                # 2. Size guard (base64 inflates ~33%; keep well under provider request limits)
                 pdf_size_bytes = os.path.getsize(pdf_path)
                 if pdf_size_bytes > 24 * 1024 * 1024:
                     raise ValueError(
-                        f"PDF is {pdf_size_bytes / (1024 * 1024):.1f} MB. Base64 requests near this size often exceed Anthropic's 32 MB request limit."
+                        f"PDF is {pdf_size_bytes / (1024 * 1024):.1f} MB. Base64 requests near this size "
+                        f"often exceed provider request limits (Anthropic ~32 MB)."
                     )
 
-                payload_data = {
-                    "model": self.model_name,
-                    "max_tokens": self.max_tokens,
-                    "system": self.extraction_prompt,
-                    "messages": [
-                        {
-                            "role": "user",
-                            "content": [
-                                {
-                                    "type": "document",
-                                    "source": {
-                                        "type": "base64",
-                                        "media_type": "application/pdf",
-                                        "data": base64_pdf
-                                    }
-                                },
-                                {
-                                    "type": "text",
-                                    "text": "Extract all boreholes from the full PDF and return only valid JSON matching the required schema."
-                                }
-                            ]
-                        }
-                    ]
-                }
+                instruction = "Extract all boreholes from the full PDF and return only valid JSON matching the required schema."
 
-                # Temperature is omitted when None so the package stays compatible
-                # with models that reject sampling parameters (e.g. Opus 4.8 / Sonnet 5).
-                # Sonnet 4.6 / Haiku 4.5 accept it; set a number in settings.json to use it.
-                if getattr(self, "temperature", None) is not None:
-                    payload_data["temperature"] = self.temperature
-
-                # 3. Make API call to Claude with retry logic
+                # 3. Make the API call to the selected provider, with retry logic.
                 extracted_data_list = []
                 max_retries = 5
                 retry_delay = 2
 
                 for attempt in range(max_retries):
                     try:
-                        headers = {
-                            "Content-Type": "application/json",
-                            "x-api-key": self.api_key,
-                            "anthropic-version": self.anthropic_version
-                        }
+                        url, headers, payload_data = build_provider_request(
+                            self.provider, self.model_name, self.extraction_prompt,
+                            instruction, base64_pdf, self.max_tokens,
+                            getattr(self, "temperature", None), self.api_key,
+                            self.api_endpoint_url
+                        )
 
                         response = requests.post(
-                            url=self.api_endpoint_url,
+                            url=url,
                             headers=headers,
                             json=payload_data,
                             verify=True,
@@ -902,7 +1050,6 @@ class SoilBoringExtractor:
                                     f"Model '{self.model_name}' unavailable ({error_details}). Falling back to '{self.fallback_model}'."
                                 )
                                 self.model_name = self.fallback_model
-                                payload_data["model"] = self.model_name
                                 continue
 
                             # 4xx errors are usually malformed requests or unsupported inputs, not transient failures.
@@ -914,21 +1061,18 @@ class SoilBoringExtractor:
                             raise
 
                         response_json = response.json()
-                        arcpy.AddMessage(f"Claude API call successful for {pdf_path}")
+                        arcpy.AddMessage(f"{self.provider} API call successful for {pdf_path}")
 
-                        if "error" in response_json:
-                            arcpy.AddError(f"Claude API Error for {pdf_path}: {response_json}")
+                        if isinstance(response_json, dict) and response_json.get("error"):
+                            arcpy.AddError(f"{self.provider} API Error for {pdf_path}: {response_json}")
                             extracted_data_list = [{"Error": f"API Error: {response_json.get('error', 'Unknown error')}"}]
                             break
 
-                        content_blocks = response_json.get("content", [])
-                        text_blocks = [b.get("text", "") for b in content_blocks if b.get("type") == "text"]
-                        llm_output_str = "\n".join(text_blocks).strip()
+                        llm_output_str, norm_stop = parse_provider_response(self.provider, response_json)
 
-                        stop_reason = response_json.get("stop_reason", "")
-                        if stop_reason == "max_tokens":
-                            arcpy.AddWarning(f"Response truncated due to max_tokens for {pdf_path}. Retrying with increased limit...")
-                            payload_data["max_tokens"] = min(payload_data["max_tokens"] + 2048, 16000)
+                        if norm_stop == "max_tokens":
+                            arcpy.AddWarning(f"Response truncated (max tokens) for {pdf_path}. Retrying with increased limit...")
+                            self.max_tokens = min(self.max_tokens + 2048, 16000)
                             if attempt < max_retries - 1:
                                 continue
 
