@@ -19,6 +19,9 @@ auth header, PDF embedding, JSON-mode, and response shape. Per-provider defaults
 endpoints/models are correctable without a code edit if a provider API drifts. Anthropic
 is byte-for-byte the proven path; **OpenAI/Gemini are verified against current docs but
 not yet run against a live key** — smoke-test each provider before relying on it.
+**Anthropic path confirmed end-to-end in ArcGIS Pro on 2026-07-24** (v1.1.0 `.dlpk`:
+Model Arguments render, renamed class loads, bundled `config/` reads, real run
+produced output).
 
 **The point of this repo is delivery**: treat `src/` as source, build a **versioned**
 `.dlpk`, and make it easy to share, update, and re-target — without hand-editing a
@@ -85,9 +88,8 @@ build there before distributing (see `docs/UPDATING.md`).
 ## 7. Known gotchas / facts
 
 - **Renamed from `IncidentReports` → `SoilBoringExtractor`** (files + class together,
-  emd updated). Low risk, but the class-discovery mechanism inside the framework is
-  unverified — if the tool can't find the inference class after a rename, that's the
-  first suspect. First build must be smoke-tested in Pro.
+  emd updated). **Confirmed working in ArcGIS Pro 2026-07-24** — the framework loads the
+  renamed class and runs it end-to-end, so class discovery is not name-locked.
 - **`ModelType: "ProcessText"`** matches the working package but is not in the older
   published extensibility examples (which list three earlier text-analysis types).
   Confirm against your Pro version.
