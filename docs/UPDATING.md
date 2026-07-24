@@ -52,6 +52,23 @@ prompt/model/bugfix = **patch**.
 The script validates the `.emd` and bundled JSON, then writes
 `dist/SoilBoringExtractor-v<VERSION>.dlpk` and `dist/SoilBoringExtractor.dlpk`.
 
+### Provider variants (turnkey per-provider files)
+
+To hand a customer a file whose **default Provider** is already set (so they only
+enter their API key), build a variant:
+
+```bash
+python build/build_dlpk.py --provider openai   # -> dist/SoilBoringExtractor-OpenAI-v<VERSION>.dlpk (+ stable name)
+python build/build_dlpk.py --provider gemini   # -> dist/SoilBoringExtractor-Gemini-v<VERSION>.dlpk
+python build/build_dlpk.py                      # default (Anthropic) -> dist/SoilBoringExtractor-v<VERSION>.dlpk
+```
+
+A variant is identical to the base package except for the top-level `provider` field
+written into the bundled `config/settings.json`. The end user can still switch providers
+at run time in Model Arguments — the variant only changes the default. Before sending a
+variant, confirm that provider's default **model** in `config/settings.json` is one your
+customer's key can access (the `openai`/`gemini` defaults are placeholders).
+
 ## 4. Smoke-test in ArcGIS Pro (do not skip)
 
 The build cannot verify ArcGIS runtime behavior. Before distributing, in Pro:

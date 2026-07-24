@@ -3,17 +3,27 @@
 
 A .dlpk is just a ZIP of the inference function (.py), the model definition
 (.emd), and any bundled files (here: the config/ folder). This script stages
-those files, validates that the .emd points at a real .py, and writes two
-artifacts to dist/:
+those files, validates that the .emd points at a real .py, and writes artifacts
+to dist/.
 
-  * SoilBoringExtractor-v<VERSION>.dlpk  -> immutable, attach to a GitHub Release
-  * SoilBoringExtractor.dlpk             -> stable name for the hosted/.dlpk_remote
-                                            slot (replace in place to auto-update)
-
-Runs on stdlib only (any Python 3.8+, including ArcGIS Pro's). Usage:
-
+Default build (Anthropic default provider):
     python build/build_dlpk.py
+      -> dist/SoilBoringExtractor-v<VERSION>.dlpk   (immutable, for a GitHub Release)
+      -> dist/SoilBoringExtractor.dlpk              (stable name for hosting)
+
+Provider variant (pre-set the default provider so a customer just adds their key):
+    python build/build_dlpk.py --provider openai
+      -> dist/SoilBoringExtractor-OpenAI-v<VERSION>.dlpk
+      -> dist/SoilBoringExtractor-OpenAI.dlpk
+    python build/build_dlpk.py --provider gemini    # -> ...-Gemini...
+
+The only difference in a variant is the top-level "provider" field written into
+the bundled config/settings.json. The end user can still switch providers at run
+time in the tool's Model Arguments; the variant just changes the default.
+
+Runs on stdlib only (any Python 3.8+, including ArcGIS Pro's).
 """
+import argparse
 import json
 import os
 import sys
@@ -23,6 +33,10 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(REPO, "src")
 DIST = os.path.join(REPO, "dist")
 PKG = "SoilBoringExtractor"  # must match the .emd/.py basenames
+SETTINGS_ARC = "config/settings.json"
+
+# Display suffixes for provider variants (also the SUPPORTED_PROVIDERS set).
+PROVIDER_LABEL = {"anthropic": "Anthropic", "openai": "OpenAI", "gemini": "Gemini"}
 
 
 def read_version():
@@ -48,6 +62,17 @@ def collect_files():
     return entries
 
 
+def settings_with_provider(provider):
+    """Read src/config/settings.json and return JSON bytes with 'provider' overridden."""
+    path = os.path.join(SRC, "config", "settings.json")
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if provider not in (data.get("providers") or {}):
+        sys.exit(f"ERROR: provider '{provider}' has no block in config/settings.json.")
+    data["provider"] = provider
+    return json.dumps(data, indent=4).encode("utf-8")
+
+
 def validate(entries):
     """Fail loudly on the mistakes that produce a silently-broken package."""
     names = {arc for _p, arc in entries}
@@ -59,7 +84,6 @@ def validate(entries):
         sys.exit(f"ERROR: .emd InferenceFunction '{inf}' is not in the package files: {sorted(names)}")
     if not emd.get("ModelType"):
         sys.exit("ERROR: .emd is missing 'ModelType'.")
-    # Validate bundled JSON config parses (catches a stray comma before shipping).
     for _p, arc in entries:
         if arc.endswith(".json"):
             with open(_p, "r", encoding="utf-8") as f:
@@ -70,32 +94,53 @@ def validate(entries):
     print(f"  .emd -> InferenceFunction={inf}, ModelType={emd['ModelType']}  OK")
 
 
-def write_zip(out_path, entries):
+def write_zip(out_path, entries, settings_override=None):
     if os.path.exists(out_path):
         os.remove(out_path)
     with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as z:
         for ap, arc in entries:
-            z.write(ap, arc)
+            if settings_override is not None and arc == SETTINGS_ARC:
+                z.writestr(arc, settings_override)
+            else:
+                z.write(ap, arc)
     size_kb = os.path.getsize(out_path) / 1024.0
     print(f"  wrote {os.path.relpath(out_path, REPO)}  ({size_kb:.1f} KB, {len(entries)} files)")
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Build the SoilBoringExtractor .dlpk.")
+    parser.add_argument("--provider", choices=sorted(PROVIDER_LABEL),
+                        help="Pre-set the default provider and name the artifact accordingly "
+                             "(e.g. --provider openai -> SoilBoringExtractor-OpenAI-v<VERSION>.dlpk).")
+    args = parser.parse_args()
+
     version = read_version()
     os.makedirs(DIST, exist_ok=True)
     entries = collect_files()
-    print(f"Building {PKG} v{version}")
+    validate(entries)
+
+    settings_override = None
+    suffix = ""
+    if args.provider:
+        settings_override = settings_with_provider(args.provider)
+        suffix = "-" + PROVIDER_LABEL[args.provider]
+        print(f"Building {PKG}{suffix} v{version}  (default provider = {args.provider})")
+    else:
+        print(f"Building {PKG} v{version}  (default provider from settings.json)")
     for _p, arc in entries:
         print(f"  + {arc}")
-    validate(entries)
-    versioned = os.path.join(DIST, f"{PKG}-v{version}.dlpk")
-    stable = os.path.join(DIST, f"{PKG}.dlpk")
-    write_zip(versioned, entries)
-    write_zip(stable, entries)
+
+    versioned = os.path.join(DIST, f"{PKG}{suffix}-v{version}.dlpk")
+    stable = os.path.join(DIST, f"{PKG}{suffix}.dlpk")
+    write_zip(versioned, entries, settings_override)
+    write_zip(stable, entries, settings_override)
+
     print("\nDone. Next steps:")
-    print(f"  * SMOKE-TEST {os.path.relpath(versioned, REPO)} in ArcGIS Pro before distributing (see docs/UPDATING.md).")
-    print(f"  * Attach {PKG}-v{version}.dlpk to a GitHub Release.")
-    print(f"  * Replace the hosted file with {PKG}.dlpk for .dlpk_remote consumers (see docs/REMOTE-HOSTING.md).")
+    print(f"  * SMOKE-TEST {os.path.basename(versioned)} in ArcGIS Pro before distributing (see docs/UPDATING.md).")
+    if args.provider:
+        print(f"  * This variant defaults Provider to '{args.provider}'. Confirm the bundled default "
+              f"model in config/settings.json is one your customer's key can access.")
+    print(f"  * Attach the versioned .dlpk to a GitHub Release; use the stable-named file for hosting.")
 
 
 if __name__ == "__main__":
