@@ -6,7 +6,9 @@ whose rows point at boring-log PDFs.
 
 ## 1. Prerequisites
 
-- **ArcGIS Pro** with the **Advanced** license (Process Text Using AI Model requires it).
+- **ArcGIS Pro 3.6 or newer** with the **Advanced** license (Process Text Using AI Model
+  requires Advanced). Some earlier builds — e.g. **3.5.6** — ship a bug in the tool's own
+  validation script; see [COMPATIBILITY.md](COMPATIBILITY.md).
 - The **`SoilBoringExtractor-*.dlpk`** file you were sent (e.g.
   `SoilBoringExtractor-Anthropic.dlpk`, `-OpenAI`, or `-Gemini`), from your provider, a
   GitHub Release, or a shared ArcGIS Online item.
@@ -75,3 +77,4 @@ next to the input PDFs.
 | Empty / error rows | The PDF wasn't readable text, path was wrong, or it wasn't a `.pdf`. Check the `Error` field in the output. |
 | Model-not-found error | The **Claude Model** value is not a valid model id; clear it to use the default. |
 | Tool runs but tool needs Advanced license | Confirm your Pro license level. |
+| `Error 032659 … NameError: name 'get_files' is not defined` (on setting the model) | Bug in ArcGIS Pro's own tool-validation script on some builds (e.g. **3.5.6**) — not this package. Update to **Pro 3.6+**. See [COMPATIBILITY.md](COMPATIBILITY.md). |

@@ -20,7 +20,7 @@ Following up with the tool I mentioned — it turns boring log PDFs into mapped,
 What it is: a custom model package (`.dlpk`) that runs inside ArcGIS Pro's **Process Text Using AI Model** tool. Point it at a table of boring-log PDFs and it returns a feature class with one row per soil layer — classification, depths, SPT, coordinates — plus a GeoJSON.
 
 **What you'll need**
-- ArcGIS Pro with the **Advanced** license
+- ArcGIS Pro **3.6 or newer** with the **Advanced** license (some earlier builds have a tool bug)
 - An API key from one provider — Anthropic, OpenAI, or Google Gemini (you supply your own; nothing is stored in the package)
 
 **Getting started (~5 min)**

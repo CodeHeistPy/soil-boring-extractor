@@ -91,7 +91,9 @@ Add `--provider openai` or `--provider gemini` for the turnkey OpenAI/Gemini var
 
 ## Prerequisites (end user)
 
-- **ArcGIS Pro with the Advanced license** (required by Process Text Using AI Model).
+- **ArcGIS Pro 3.6 or newer, Advanced license** (Process Text Using AI Model requires
+  Advanced). Some earlier builds (e.g. 3.5.6) ship a tool-script bug — see
+  [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 - An **Anthropic API key** — see [docs/API-KEY-SETUP.md](docs/API-KEY-SETUP.md).
 - Only run `.dlpk` files **from a source you trust** — a `.dlpk` contains executable
   Python. Processing a PDF sends its contents to the model provider (Anthropic); know

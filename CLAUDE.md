@@ -93,6 +93,12 @@ build there before distributing (see `docs/UPDATING.md`).
 - **`ModelType: "ProcessText"`** matches the working package but is not in the older
   published extensibility examples (which list three earlier text-analysis types).
   Confirm against your Pro version.
+- **ArcGIS Pro version matters — verified on 3.6, broken on 3.5.6.** Pro **3.5.6** ships a
+  bug in the Process Text Using AI Model tool's *own* validation script
+  (`tool.script.validate.py` → `_get_emd_path` → `NameError: name 'get_files' is not
+  defined`) that crashes during parameter validation before any package code runs — it's
+  Esri-side, fires for any `.dlpk`, and is fixed by using Pro **3.6+**. Full details:
+  `docs/COMPATIBILITY.md`. The tool is new/evolving; certify the `.dlpk` per Pro version.
 - **Depth unit-label mismatch**: `output_fields.json` aliases read `(m)` on
   foot-named/foot-valued fields (`FromDepthFt`, `ToDepthFt`, Ground/Water/Hole Depth).
   Carried over as-is from the original; the blog flags it. Align in config when known.
