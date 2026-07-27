@@ -68,10 +68,12 @@ soil-boring-extractor/
 ├── dist/                        build output (.dlpk files are gitignored)
 ├── docs/
 │   ├── CUSTOMER-SETUP.md        end-user install + run in ArcGIS Pro
-│   ├── API-KEY-SETUP.md         getting + supplying an Anthropic key
+│   ├── API-KEY-SETUP.md         getting + supplying a provider API key
+│   ├── COMPATIBILITY.md         ArcGIS Pro version notes (known-good 3.6)
 │   ├── UPDATING.md              maintainer: edit -> version -> build -> release
 │   ├── REMOTE-HOSTING.md        hosted delivery + auto-update path
-│   └── BLOG-ALIGNMENT.md        how this repo maps to the companion blog
+│   ├── BLOG-ALIGNMENT.md        how this repo maps to the companion blog
+│   └── OUTREACH-EMAIL.md        reusable customer getting-started email
 └── samples/                     (place sample boring-log PDFs + expected output here)
 ```
 
