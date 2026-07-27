@@ -1,6 +1,8 @@
-# Build artifacts — the .dlpk is produced by build/build_dlpk.py, not committed.
+# Build artifacts — produced by build/build_dlpk.py, not committed. Ignore everything
+# in dist/ (.dlpk files, zipped bundles, etc.) except the placeholder.
 # (Distribute versioned .dlpk via GitHub Releases, not the repo tree.)
-/dist/*.dlpk
+/dist/*
+!/dist/.gitkeep
 
 # Local secrets — never commit API keys.
 *.key
