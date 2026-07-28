@@ -10,7 +10,7 @@ from arcgis.features import FeatureSet
 
 # Package version. Keep in sync with the VERSION file and CHANGELOG.md at the
 # repo root. The build script stamps this value into the .emd metadata.
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 # --- SYSTEM PROMPTS ---
 # This prompt instructs the LLM to read the provided PDF and extract information
@@ -328,6 +328,46 @@ def encode_pdf(pdf_path):
     with open(pdf_path, "rb") as pdf_file:
         return base64.b64encode(pdf_file.read()).decode("utf-8")
 
+
+def build_pdf_chunks(pdf_path, pages_per_chunk):
+    """Return a list of (base64_pdf, label) to send to the model for one source PDF.
+
+    - pages_per_chunk <= 0, or a PDF with <= pages_per_chunk pages -> a single ("full")
+      chunk = the whole file (preserves the original one-request behavior).
+    - Otherwise split into consecutive page ranges of `pages_per_chunk` pages each,
+      in memory (no temp files), so large / multi-borehole PDFs don't hit token
+      truncation. Labels look like "p1-2", "p3-4", ...
+    - Falls back to the whole file if pypdf is unavailable or splitting fails.
+
+    Tip: set pages_per_chunk to align with your logs (e.g. pages per boring log) so a
+    single borehole isn't split across two chunks.
+    """
+    if not pages_per_chunk or pages_per_chunk <= 0:
+        return [(encode_pdf(pdf_path), "full")]
+    try:
+        import io
+        from pypdf import PdfReader, PdfWriter
+        reader = PdfReader(pdf_path)
+        n_pages = len(reader.pages)
+        if n_pages <= pages_per_chunk:
+            return [(encode_pdf(pdf_path), "full")]
+        chunks = []
+        for start in range(0, n_pages, pages_per_chunk):
+            end = min(start + pages_per_chunk, n_pages)
+            writer = PdfWriter()
+            for i in range(start, end):
+                writer.add_page(reader.pages[i])
+            buf = io.BytesIO()
+            writer.write(buf)
+            chunks.append((base64.b64encode(buf.getvalue()).decode("utf-8"), f"p{start + 1}-{end}"))
+        return chunks
+    except Exception as e:
+        try:
+            arcpy.AddWarning(f"PDF chunking failed for {pdf_path} ({e}); processing the whole PDF.")
+        except Exception:
+            pass
+        return [(encode_pdf(pdf_path), "full")]
+
 def create_geojson(features, spatial_reference=4326):
     """
     Convert processed features to GeoJSON format
@@ -634,6 +674,7 @@ DEFAULT_PROVIDERS = {
 # --- Default runtime settings (used when config/settings.json is absent) ---
 DEFAULT_SETTINGS = {
     "provider": "anthropic",
+    "pages_per_chunk": 0,
     "providers": DEFAULT_PROVIDERS,
 }
 
@@ -766,6 +807,8 @@ def load_settings(base_dir=None):
         if isinstance(loaded, dict):
             if loaded.get("provider"):
                 settings["provider"] = loaded["provider"]
+            if "pages_per_chunk" in loaded:
+                settings["pages_per_chunk"] = loaded["pages_per_chunk"]
             if isinstance(loaded.get("providers"), dict):
                 for name, pc in loaded["providers"].items():
                     if not isinstance(pc, dict):
@@ -921,6 +964,17 @@ class SoilBoringExtractor:
                 'description': 'Optional path to a JSON file defining the output field schema. '
                                'Leave blank to use the schema bundled in the package.'
             },
+            {
+                'name': 'pages_per_chunk',
+                'dataType': 'string',
+                'value': str(settings.get('pages_per_chunk', 0)),
+                'required': False,
+                'displayName': 'Pages Per Chunk',
+                'description': 'Split each PDF into page-range chunks of this many pages and process '
+                               'each separately, then combine the records. Use for large / multi-borehole '
+                               'PDFs that otherwise truncate. 0 (default) = process the whole PDF at once. '
+                               'Tip: align with your logs (e.g. pages per boring) so one boring is not split.'
+            },
         ]
 
     def getConfiguration(self, **kwargs):
@@ -973,6 +1027,14 @@ class SoilBoringExtractor:
         # Prompt and output-field schema: optional per-run override file, else bundled, else embedded.
         self.extraction_prompt = load_extraction_prompt(base_dir, (kwargs.get('prompt_file') or '').strip() or None)
         self.output_fields = load_output_fields(base_dir, (kwargs.get('output_fields_file') or '').strip() or None)
+
+        # Optional PDF page-range chunking (0 = process the whole PDF in one request).
+        try:
+            self.pages_per_chunk = int(kwargs.get('pages_per_chunk') or settings.get('pages_per_chunk') or 0)
+        except (ValueError, TypeError):
+            self.pages_per_chunk = 0
+        if self.pages_per_chunk < 0:
+            self.pages_per_chunk = 0
 
         self.api_key = resolve_api_key(kwargs)
         if not self.api_key:
@@ -1030,29 +1092,38 @@ class SoilBoringExtractor:
         processed_features = []
         stop_processing = False
         
-        # Loop through each PDF path
+        # Expand each PDF into work items: (source_path, base64, chunk_label).
+        # With Pages Per Chunk > 0, large PDFs are split into page ranges to avoid token
+        # truncation; otherwise each PDF is a single "full" work item (original behavior).
+        ppc = getattr(self, "pages_per_chunk", 0) or 0
+        if ppc > 0:
+            arcpy.AddMessage(f"Chunking enabled: {ppc} page(s) per chunk.")
+        work_items = []
         for pdf_path in pdf_paths:
+            try:
+                for _b64, _label in build_pdf_chunks(pdf_path, ppc):
+                    work_items.append((pdf_path, _b64, _label))
+            except Exception as e:
+                arcpy.AddError(f"Error preparing PDF {pdf_path}: {e}")
+                processed_features.append({
+                    "attributes": {"InputPath": pdf_path, "Error": f"Failed to read/split PDF: {e}"}
+                })
+        if ppc > 0:
+            arcpy.AddMessage(f"Prepared {len(work_items)} chunk(s) from {len(pdf_paths)} PDF(s).")
+
+        # Loop through each work item (a whole PDF, or a page-range chunk of one)
+        for pdf_path, base64_pdf, chunk_label in work_items:
             if stop_processing:
                 break
             try:
-                arcpy.AddMessage(f"Processing PDF: {pdf_path}")
+                arcpy.AddMessage(f"Processing: {pdf_path} [{chunk_label}]")
                 
-                # 1. Encode PDF to base64
-                try:
-                    base64_pdf = encode_pdf(pdf_path)
-                except Exception as e:
-                    arcpy.AddError(f"Error encoding PDF {pdf_path}: {e}")
-                    processed_features.append({
-                        "attributes": {"InputPath": pdf_path, "Error": f"Failed to encode PDF: {e}"}
-                    })
-                    continue
-
-                # 2. Size guard (base64 inflates ~33%; keep well under provider request limits)
-                pdf_size_bytes = os.path.getsize(pdf_path)
-                if pdf_size_bytes > 24 * 1024 * 1024:
+                # 2. Size guard — estimate this chunk's bytes from the base64 length.
+                approx_bytes = len(base64_pdf) * 3 // 4
+                if approx_bytes > 24 * 1024 * 1024:
                     raise ValueError(
-                        f"PDF is {pdf_size_bytes / (1024 * 1024):.1f} MB. Base64 requests near this size "
-                        f"often exceed provider request limits (Anthropic ~32 MB)."
+                        f"PDF chunk is ~{approx_bytes / (1024 * 1024):.1f} MB. Requests near this size "
+                        f"often exceed provider request limits (Anthropic ~32 MB). Lower Pages Per Chunk."
                     )
 
                 instruction = "Extract all boreholes from the full PDF and return only valid JSON matching the required schema."

@@ -107,9 +107,12 @@ build there before distributing (see `docs/UPDATING.md`).
   chat/completions?api-version=…`), required via the **API Endpoint (azure)** Model
   Argument; `getConfiguration` errors if azure has no endpoint. openai + azure share the
   request/parse path. Field-validated against Azure GPT-5.4 on 3.5.6.
-- **Large PDFs truncate the JSON.** Multi-borehole PDFs can exceed one response; the retry
-  ceiling (`MAX_TOKENS_CEILING = 32768`) helps but the reliable fix is **splitting the PDF
-  into page ranges** and processing each. In-package chunking is a possible future feature.
+- **Large PDFs truncate the JSON.** Multi-borehole PDFs can exceed one response. Fix: the
+  **Pages Per Chunk** Model Argument (v1.3.0) splits each PDF into N-page chunks in memory
+  via `pypdf` (`build_pdf_chunks()`), processes each, and combines the records;
+  `MAX_TOKENS_CEILING = 32768` is a secondary guard. Set chunk size to your logs' pages-
+  per-boring so a borehole isn't split. `predict()` iterates flattened
+  `(pdf, base64, label)` work items; default `pages_per_chunk = 0` = whole-PDF (unchanged).
 - **Depth unit-label mismatch**: `output_fields.json` aliases read `(m)` on
   foot-named/foot-valued fields (`FromDepthFt`, `ToDepthFt`, Ground/Water/Hole Depth).
   Carried over as-is from the original; the blog flags it. Align in config when known.

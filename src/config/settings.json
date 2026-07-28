@@ -1,6 +1,7 @@
 {
     "_comment": "Bundled defaults. End users pick provider + model + matching API key in the tool's Model Arguments (no dlpk editing). To ship a customer-specific default, edit here, bump VERSION, and rebuild. temperature: null omits the sampling parameter (required for models that reject it, e.g. OpenAI reasoning models, Claude Opus 4.8 / Sonnet 5). The openai/gemini model ids are placeholders - set them to a model your key can access.",
     "provider": "anthropic",
+    "pages_per_chunk": 0,
     "providers": {
         "anthropic": {
             "endpoint": "https://api.anthropic.com/v1/messages",

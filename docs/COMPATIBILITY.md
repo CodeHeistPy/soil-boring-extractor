@@ -54,10 +54,10 @@ Notes from that run:
   Azure deployment endpoint. Before that was built in, the tester hand-patched
   `build_provider_request()`; now just select `provider = azure` and set the endpoint.
 - **Large PDFs truncate.** Processing a full multi-borehole PDF in one request hit
-  `max_tokens` truncation → invalid/incomplete JSON. The fix that worked: **split the PDF
-  into smaller page-range chunks** and process each chunk PDF separately, then combine the
-  outputs. (v1.2.0 also raises the retry ceiling to 32768, which helps but does not replace
-  chunking for very large inputs.)
+  `max_tokens` truncation → invalid/incomplete JSON. **The package now does this for you:**
+  set the **Pages Per Chunk** Model Argument (v1.3.0) to split each PDF into N-page chunks,
+  process each, and combine the records — no manual pre-splitting. Align the chunk size
+  with your logs (pages per boring). (`MAX_TOKENS_CEILING = 32768` is a secondary guard.)
 - **Format differences.** Logs from firms whose layout differs from the original tuning
   set may need prompt / output-field adjustments (`config/extraction_prompt.md`,
   `config/output_fields.json`) — expected, and the reason those are configurable.

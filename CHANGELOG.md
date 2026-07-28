@@ -10,6 +10,22 @@ All notable changes to the Soil Boring Log Extractor `.dlpk`. This project follo
 Keep this in sync with the `VERSION` file and `__version__` in
 `src/SoilBoringExtractor.py`.
 
+## [1.3.0] — 2026-07-27
+
+### Added
+- **Built-in PDF page-range chunking.** New **Pages Per Chunk** Model Argument (and
+  `pages_per_chunk` in `settings.json`; default `0` = whole PDF). When > 0, each PDF is
+  split in memory into consecutive N-page chunks via `pypdf`, each sent to the model
+  separately, and the extracted layer records are combined — turning the field workaround
+  for token-truncation on large / multi-borehole PDFs into a first-class feature. Falls
+  back to whole-PDF if `pypdf` is unavailable or a split fails. Tip: align the chunk size
+  with your logs (pages per boring) so a single borehole isn't split across chunks.
+
+### Changed
+- `predict()` now iterates flattened `(source_pdf, base64, chunk_label)` work items; tool
+  messages show the chunk label (e.g. `[p1-2]`). Whole-PDF behavior is unchanged at the
+  default `pages_per_chunk = 0`.
+
 ## [1.2.0] — 2026-07-27
 
 ### Added

@@ -37,6 +37,7 @@ geoprocessing tool — no need to open the `.dlpk` at all:
 | **Model** | Override the default model for this run |
 | **Fallback Model** | Model used if the primary is unavailable (same provider) |
 | **API Endpoint (azure)** | Required for `azure`: full Azure chat-completions URL (deployment + api-version) |
+| **Pages Per Chunk** (optional) | Split large / multi-borehole PDFs into N-page chunks to avoid truncation (0 = whole PDF) |
 | **Prompt File** (optional) | Point at a different prompt `.md`/`.txt` on disk for this run |
 | **Output Fields File** (optional) | Point at a different field-schema JSON for this run |
 
