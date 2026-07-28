@@ -1,4 +1,4 @@
-# Soil Boring Log Extractor — a custom, shareable ArcGIS Pro AI model
+# Soil Boring Log Extractor
 
 A custom **Deep Learning Package (`.dlpk`)** for the **Process Text Using AI Model**
 tool in the ArcGIS Pro GeoAI toolbox. It reads soil boring log **PDFs**, sends each to an **LLM provider** (Anthropic Claude, OpenAI, or Google
