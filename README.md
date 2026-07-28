@@ -13,6 +13,12 @@ version control, and the `.dlpk` as a **built, versioned artifact**.
 > Accompanies the Esri blog *"Build Your Own: Extracting Geotechnical Reports with a
 > Custom AI Model in ArcGIS Pro."* See [docs/BLOG-ALIGNMENT.md](docs/BLOG-ALIGNMENT.md).
 
+Documentation:
+
+https://doc.esri.com/en/arcgis-pro/latest/tool-reference/geoai/process-text-using-ai-model.html?tabs=dialog
+
+https://pro.arcgis.com/en/pro-app/3.4/tool-reference/geoai/using-third-party-language-models-with-arcgis.htm
+
 ---
 
 ## What makes this easy to share and modify
