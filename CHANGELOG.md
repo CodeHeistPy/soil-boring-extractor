@@ -10,6 +10,29 @@ All notable changes to the Soil Boring Log Extractor `.dlpk`. This project follo
 Keep this in sync with the `VERSION` file and `__version__` in
 `src/SoilBoringExtractor.py`.
 
+## [1.2.0] — 2026-07-27
+
+### Added
+- **Azure OpenAI / Azure AI Foundry provider** (`azure`). Same chat-completions body as
+  OpenAI, but the **`api-key`** auth header (not `Authorization: Bearer`) and a
+  user-supplied full Azure deployment endpoint
+  (`…/openai/deployments/<deployment>/chat/completions?api-version=…`). New **API Endpoint
+  (azure)** Model Argument; `getConfiguration` requires an endpoint when `provider=azure`.
+  Field-validated: a tester ran the OpenAI variant against **Azure GPT-5.4** on ArcGIS Pro
+  3.5.6 after only swapping the auth header + endpoint — now built in, no hand-patching.
+- Raised the truncation-retry ceiling to **32768** (`MAX_TOKENS_CEILING`, was 16000).
+
+### Notes
+- **Large / multi-borehole PDFs** can exceed a single response and truncate the JSON. The
+  reliable fix is to split the source PDF into smaller **page ranges** and process each
+  (see `docs/COMPATIBILITY.md`). In-package chunking is a candidate future enhancement.
+- **Running on ArcGIS Pro 3.5.6:** the geoprocessing tool UI is broken (see COMPATIBILITY),
+  but the `.dlpk` runs from an **ArcGIS Pro Notebook** via the arcgis.learn text API
+  (`TextModelExtension.from_model()`), which bypasses the tool-UI validation. Requires the
+  Esri Deep Learning Frameworks installed. Confirmed by a tester.
+- Extraction quality varies by log format; other firms' logs (e.g. CTL) may need prompt /
+  output-field tuning — edit `config/extraction_prompt.md` + `config/output_fields.json`.
+
 ## [1.1.0] — 2026-07-23
 
 ### Added

@@ -22,6 +22,14 @@
             "fallback_model": "",
             "max_tokens": 8192,
             "temperature": null
+        },
+        "azure": {
+            "_comment": "Azure OpenAI / Azure AI Foundry. Uses the api-key header (not Bearer). Set 'endpoint' to your full Azure chat-completions URL incl. deployment and api-version, e.g. https://<resource>.openai.azure.com/openai/deployments/<deployment>/chat/completions?api-version=2024-10-21 (or set it per run via the 'API Endpoint (azure)' Model Argument). The deployment name lives in the URL; 'model' is informational.",
+            "endpoint": "",
+            "model": "",
+            "fallback_model": "",
+            "max_tokens": 8192,
+            "temperature": null
         }
     }
 }

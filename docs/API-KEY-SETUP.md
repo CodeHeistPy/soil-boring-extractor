@@ -10,9 +10,17 @@ file. Pick **one** provider per run and use its key.
 | `anthropic` | https://console.anthropic.com → API Keys | `sk-ant-...` |
 | `openai` | https://platform.openai.com → API keys | `sk-...` |
 | `gemini` | https://aistudio.google.com → Get API key | Google AI Studio key |
+| `azure` | your Azure OpenAI / AI Foundry resource → **Keys and Endpoint** | resource `api-key` |
 
 For any provider, make sure the account has **billing / credits** enabled, then create a
 key and store it in a password manager (you usually see the full value only once).
+
+**Azure OpenAI / Azure AI Foundry** needs one extra value: set the **API Endpoint (azure)**
+Model Argument to your full chat-completions URL, including the **deployment name** and
+**api-version**, e.g.
+`https://<resource>.openai.azure.com/openai/deployments/<deployment>/chat/completions?api-version=2024-10-21`.
+The package sends the key via the `api-key` header automatically (not `Bearer`), and the
+deployment lives in the URL — the **Model** field is informational for `azure`.
 
 ## Supply the key to the tool
 

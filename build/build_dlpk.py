@@ -36,7 +36,7 @@ PKG = "SoilBoringExtractor"  # must match the .emd/.py basenames
 SETTINGS_ARC = "config/settings.json"
 
 # Display suffixes for provider variants (also the SUPPORTED_PROVIDERS set).
-PROVIDER_LABEL = {"anthropic": "Anthropic", "openai": "OpenAI", "gemini": "Gemini"}
+PROVIDER_LABEL = {"anthropic": "Anthropic", "openai": "OpenAI", "gemini": "Gemini", "azure": "Azure"}
 
 
 def read_version():

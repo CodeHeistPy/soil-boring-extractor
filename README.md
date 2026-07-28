@@ -32,16 +32,18 @@ geoprocessing tool — no need to open the `.dlpk` at all:
 
 | Model Argument | Purpose |
 |---|---|
-| **Provider** | `anthropic`, `openai`, or `gemini` |
+| **Provider** | `anthropic`, `openai`, `gemini`, or `azure` |
 | **API Key** (required) | Key for the chosen provider — each customer supplies their own |
 | **Model** | Override the default model for this run |
 | **Fallback Model** | Model used if the primary is unavailable (same provider) |
+| **API Endpoint (azure)** | Required for `azure`: full Azure chat-completions URL (deployment + api-version) |
 | **Prompt File** (optional) | Point at a different prompt `.md`/`.txt` on disk for this run |
 | **Output Fields File** (optional) | Point at a different field-schema JSON for this run |
 
-> **Providers.** Anthropic is the proven default. OpenAI and Gemini adapters are built to
-> each provider's current PDF-input format but need a live smoke test per provider before
-> you rely on them; PDF support and limits differ by provider. See
+> **Providers.** Anthropic is the proven default. **Azure OpenAI** (`azure`) is
+> field-validated (a tester ran it against Azure GPT-5.4). OpenAI and Gemini are built to
+> each provider's current PDF-input format but should get a live smoke test before you
+> rely on them; PDF support and limits differ by provider. See
 > [docs/API-KEY-SETUP.md](docs/API-KEY-SETUP.md).
 
 Precedence at runtime: **tool Model Argument → bundled `config/` → embedded default.**

@@ -6,9 +6,9 @@
 
 A custom **Deep Learning Package (`.dlpk`)** for ArcGIS Pro's **Process Text Using AI
 Model** tool (GeoAI → Text Analysis). It reads soil boring log **PDFs** with an LLM
-provider — **Anthropic Claude** (default), **OpenAI**, or **Google Gemini** — chosen by
-the end user at runtime, and returns a structured feature class (one row per lithology
-layer) plus a GeoJSON. Origin: the working `soil_claude.dlpk` (class was
+provider — **Anthropic Claude** (default), **OpenAI**, **Google Gemini**, or **Azure
+OpenAI / AI Foundry** — chosen by the end user at runtime, and returns a structured
+feature class (one row per lithology layer) plus a GeoJSON. Origin: the working `soil_claude.dlpk` (class was
 `IncidentReports`, a leftover name from the Esri sample), repackaged here as a
 version-controlled, shareable project.
 
@@ -99,6 +99,17 @@ build there before distributing (see `docs/UPDATING.md`).
   defined`) that crashes during parameter validation before any package code runs — it's
   Esri-side, fires for any `.dlpk`, and is fixed by using Pro **3.6+**. Full details:
   `docs/COMPATIBILITY.md`. The tool is new/evolving; certify the `.dlpk` per Pro version.
+  **3.5.6 workaround (field-validated):** the bug is in the tool *UI* validation, not the
+  runtime — run the `.dlpk` from an ArcGIS Pro **Notebook** via the arcgis.learn text API
+  (`TextModelExtension.from_model()`; needs Esri Deep Learning Frameworks installed).
+- **Azure OpenAI (`azure` provider):** OpenAI chat-completions body but the `api-key`
+  header (not Bearer) + a user-supplied full deployment endpoint (`…/deployments/<name>/
+  chat/completions?api-version=…`), required via the **API Endpoint (azure)** Model
+  Argument; `getConfiguration` errors if azure has no endpoint. openai + azure share the
+  request/parse path. Field-validated against Azure GPT-5.4 on 3.5.6.
+- **Large PDFs truncate the JSON.** Multi-borehole PDFs can exceed one response; the retry
+  ceiling (`MAX_TOKENS_CEILING = 32768`) helps but the reliable fix is **splitting the PDF
+  into page ranges** and processing each. In-package chunking is a possible future feature.
 - **Depth unit-label mismatch**: `output_fields.json` aliases read `(m)` on
   foot-named/foot-valued fields (`FromDepthFt`, `ToDepthFt`, Ground/Water/Hole Depth).
   Carried over as-is from the original; the blog flags it. Align in config when known.

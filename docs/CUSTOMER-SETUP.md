@@ -43,8 +43,9 @@ Tips:
 4. **Output Layer or Table** — name your result.
 5. Set the field that holds the PDF path as the input text field (as prompted).
 6. Under **Model Arguments**, fill in:
-   - **Provider** — `anthropic`, `openai`, or `gemini` (leave the default if unsure).
+   - **Provider** — `anthropic`, `openai`, `gemini`, or `azure` (leave the default if unsure).
    - **API Key** — a key for the chosen provider (required). See [API-KEY-SETUP.md](API-KEY-SETUP.md).
+   - **API Endpoint (azure)** — required only for `azure`: your full Azure chat-completions URL.
    - **Model** — leave the default, or set a model that provider/key can access.
    - **Fallback Model** — leave as-is unless you have a reason to change it.
    - **Prompt File** / **Output Fields File** — leave blank to use what's packaged.
@@ -75,6 +76,8 @@ next to the input PDFs.
 | "Claude API key must be supplied…" | Fill in the **Claude API Key** Model Argument. |
 | 401 / authentication error | Bad or revoked key; regenerate (see API-KEY-SETUP.md). |
 | Empty / error rows | The PDF wasn't readable text, path was wrong, or it wasn't a `.pdf`. Check the `Error` field in the output. |
-| Model-not-found error | The **Claude Model** value is not a valid model id; clear it to use the default. |
+| Model-not-found error | The **Model** value is not valid for that provider; clear it to use the default. |
+| Incomplete / invalid JSON, or truncated output on a big PDF | The response hit the token limit. Split the PDF into smaller **page ranges** (e.g. one boring or a few pages each) and run those separately. See [COMPATIBILITY.md](COMPATIBILITY.md). |
+| `azure` provider error about a missing endpoint | Set the **API Endpoint (azure)** Model Argument to your full Azure chat-completions URL (deployment + api-version). |
 | Tool runs but tool needs Advanced license | Confirm your Pro license level. |
 | `Error 032659 … NameError: name 'get_files' is not defined` (on setting the model) | Bug in ArcGIS Pro's own tool-validation script on some builds (e.g. **3.5.6**) — not this package. Update to **Pro 3.6+**. See [COMPATIBILITY.md](COMPATIBILITY.md). |

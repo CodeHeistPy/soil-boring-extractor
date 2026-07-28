@@ -10,7 +10,7 @@ from arcgis.features import FeatureSet
 
 # Package version. Keep in sync with the VERSION file and CHANGELOG.md at the
 # repo root. The build script stamps this value into the .emd metadata.
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 # --- SYSTEM PROMPTS ---
 # This prompt instructs the LLM to read the provided PDF and extract information
@@ -586,7 +586,12 @@ DEFAULT_OUTPUT_FIELDS = [
 # config/settings.json, which overrides these) so they can be corrected without a
 # code change if a provider's API drifts. The end user picks provider + model +
 # matching API key at runtime via the tool's Model Arguments.
-SUPPORTED_PROVIDERS = ("anthropic", "openai", "gemini")
+SUPPORTED_PROVIDERS = ("anthropic", "openai", "gemini", "azure")
+
+# Ceiling the max_tokens retry can climb to when a response is truncated. For very
+# large / multi-borehole PDFs, prefer splitting the PDF into smaller page ranges
+# (see docs) over relying on a single large response.
+MAX_TOKENS_CEILING = 32768
 
 # temperature None => omitted from the request (some models reject sampling params).
 # Non-Anthropic default model ids are placeholders — set them to a model your key can
@@ -609,6 +614,17 @@ DEFAULT_PROVIDERS = {
     "gemini": {
         "endpoint": "https://generativelanguage.googleapis.com/v1beta/models",
         "model": "gemini-2.5-flash",
+        "fallback_model": "",
+        "max_tokens": 8192,
+        "temperature": None,
+    },
+    # Azure OpenAI / Azure AI Foundry: same chat-completions body as OpenAI, but the
+    # auth header is `api-key` (not Bearer) and the endpoint is the FULL Azure deployment
+    # URL, which the user must supply (endpoint left blank on purpose). The deployment
+    # name lives in that URL; `model` is informational.
+    "azure": {
+        "endpoint": "",
+        "model": "",
         "fallback_model": "",
         "max_tokens": 8192,
         "temperature": None,
@@ -653,7 +669,7 @@ def build_provider_request(provider, model, system_prompt, instruction, base64_p
                    "anthropic-version": "2023-06-01"}
         return endpoint, headers, body
 
-    if provider == "openai":
+    if provider in ("openai", "azure"):
         data_uri = "data:application/pdf;base64," + base64_pdf
         body = {
             "model": model,
@@ -669,7 +685,12 @@ def build_provider_request(provider, model, system_prompt, instruction, base64_p
         }
         if temperature is not None:
             body["temperature"] = temperature
-        headers = {"Content-Type": "application/json", "Authorization": "Bearer " + api_key}
+        if provider == "openai":
+            headers = {"Content-Type": "application/json", "Authorization": "Bearer " + api_key}
+        else:
+            # Azure OpenAI / Azure AI Foundry: api-key header; endpoint is the full Azure
+            # deployment URL (.../deployments/<name>/chat/completions?api-version=...).
+            headers = {"Content-Type": "application/json", "api-key": api_key}
         return endpoint, headers, body
 
     if provider == "gemini":
@@ -703,7 +724,7 @@ def parse_provider_response(provider, response_json):
         stop = "max_tokens" if response_json.get("stop_reason") == "max_tokens" else "ok"
         return text, stop
 
-    if provider == "openai":
+    if provider in ("openai", "azure"):
         choices = response_json.get("choices", []) or []
         if not choices:
             return "", "ok"
@@ -840,8 +861,9 @@ class SoilBoringExtractor:
                 'value': default_provider,
                 'required': False,
                 'displayName': 'Provider',
-                'description': 'LLM provider: anthropic, openai, or gemini. The API Key below must be a '
-                               'key for the chosen provider. Leave as-is to use the packaged default.'
+                'description': 'LLM provider: anthropic, openai, gemini, or azure (Azure OpenAI / AI '
+                               'Foundry). The API Key below must be a key for the chosen provider. For '
+                               'azure, also set the API Endpoint. Leave as-is for the packaged default.'
             },
             {
                 'name': 'ai_connection_file',
@@ -868,6 +890,17 @@ class SoilBoringExtractor:
                 'required': False,
                 'displayName': 'Fallback Model',
                 'description': 'Model used automatically if the primary model is unavailable (same provider).'
+            },
+            {
+                'name': 'api_endpoint',
+                'dataType': 'string',
+                'value': '',
+                'required': False,
+                'displayName': 'API Endpoint (azure)',
+                'description': 'Full endpoint URL override. REQUIRED for the azure provider: your Azure '
+                               'OpenAI chat-completions URL including deployment and api-version, e.g. '
+                               'https://<resource>.openai.azure.com/openai/deployments/<deployment>/'
+                               'chat/completions?api-version=2024-10-21 . Leave blank for anthropic/openai/gemini.'
             },
             {
                 'name': 'prompt_file',
@@ -922,6 +955,13 @@ class SoilBoringExtractor:
         self.fallback_model = (kwargs.get('fallback_model') or '').strip() or (pick('fallback_model') or '')
         self.api_endpoint_url = (kwargs.get('api_endpoint') or '').strip() or pick('endpoint')
         self.max_tokens = int(kwargs.get('max_tokens') or pick('max_tokens') or 8192)
+
+        if provider == "azure" and not self.api_endpoint_url:
+            msg = ("The 'azure' provider requires an endpoint. Set the 'API Endpoint (azure)' Model "
+                   "Argument (or providers.azure.endpoint in settings.json) to your full Azure "
+                   "chat-completions URL including the deployment name and api-version.")
+            arcpy.AddError(msg)
+            raise ValueError(msg)
 
         # temperature: explicit kwarg wins; else provider config (null -> omitted).
         if 'temperature' in kwargs and str(kwargs.get('temperature')).strip() not in ('', 'None'):
@@ -1072,7 +1112,7 @@ class SoilBoringExtractor:
 
                         if norm_stop == "max_tokens":
                             arcpy.AddWarning(f"Response truncated (max tokens) for {pdf_path}. Retrying with increased limit...")
-                            self.max_tokens = min(self.max_tokens + 2048, 16000)
+                            self.max_tokens = min(self.max_tokens + 2048, MAX_TOKENS_CEILING)
                             if attempt < max_retries - 1:
                                 continue
 

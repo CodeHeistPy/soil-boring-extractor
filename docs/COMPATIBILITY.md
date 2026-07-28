@@ -39,6 +39,29 @@ Test on the exact version(s) you support.
 - **Inference interface** — the five framework methods and how Model Arguments are passed
   can change across releases. Re-smoke-test on each Pro version you certify.
 
+## Running on 3.5.6 anyway — Notebook workaround (field-validated)
+
+The 3.5.6 defect is in the **tool UI's** parameter validation, not in the package or the
+inference runtime. You can bypass the tool UI by running the `.dlpk` from an **ArcGIS Pro
+Notebook** via the arcgis.learn text API — e.g. `TextModelExtension.from_model(<dlpk>)` —
+and driving it in Python. A tester used exactly this to run the **OpenAI variant against
+Azure OpenAI (GPT-5.4) on 3.5.6** end-to-end.
+
+Notes from that run:
+- **Esri Deep Learning Frameworks must be installed** for the notebook / arcgis.learn path
+  (the tool UI path does not need them, but the notebook API does).
+- **Azure** required the built-in `azure` provider (v1.2.0+) — `api-key` header + the full
+  Azure deployment endpoint. Before that was built in, the tester hand-patched
+  `build_provider_request()`; now just select `provider = azure` and set the endpoint.
+- **Large PDFs truncate.** Processing a full multi-borehole PDF in one request hit
+  `max_tokens` truncation → invalid/incomplete JSON. The fix that worked: **split the PDF
+  into smaller page-range chunks** and process each chunk PDF separately, then combine the
+  outputs. (v1.2.0 also raises the retry ceiling to 32768, which helps but does not replace
+  chunking for very large inputs.)
+- **Format differences.** Logs from firms whose layout differs from the original tuning
+  set may need prompt / output-field adjustments (`config/extraction_prompt.md`,
+  `config/output_fields.json`) — expected, and the reason those are configurable.
+
 ## What to tell a customer who hits the 3.5.6 error
 
 It's an ArcGIS Pro tool bug, not their setup or your package. Have them **update ArcGIS
