@@ -72,3 +72,24 @@ Testing drove several additions the draft doesn't yet reflect. Edits by blog sec
   scrubbed of it).
 - **Attribution** — scripting is an Esri R&D collaboration; carry the named attribution in
   the blog (the repo keeps it generic).
+
+## Review pass — reviewer/author notes (blog draft, 2026-07-29)
+
+From the draft's review markup (comments + tracked changes, pre-acceptance):
+
+- **Facts verified against the ArcGIS Pro 3.7 tool reference** (author note): Process Text
+  Using AI Model is **Advanced-only** (Basic: No, Standard: No, Advanced: Yes) — official;
+  matches our docs. The **trusted-source `.dlpk` caution** is an official Esri statement on
+  the Input Model Definition File parameter — matches. **Remote-hosted third-party models
+  run without local DL frameworks/GPU** (Usage section) — consistent with us: the DL
+  Frameworks requirement we note is scoped to the **notebook / arcgis.learn** path
+  (`TextModelExtension.from_model()`), not the tool path (see `COMPATIBILITY.md`).
+- The **"text is sent to the provider" caution is our own editorial point, not an Esri
+  quote** — we treat it the same way.
+- **Pro 3.7** is now the current tool-reference version — newer than our known-good **3.6**,
+  so "3.6 or newer" still holds.
+- **Terminology (reviewer):** marketing is shifting **"GeoAI" → "Geospatial AI."** Prefer
+  "Geospatial AI" for general references in both the blog and these docs; "GeoAI toolbox" is
+  the literal ArcGIS Pro toolbox name and stays as-is where naming the product.
+- Editorial-only (blog-side, not repo): "for your own workflows" vs "reports"; format the
+  API-key / caution notes as insets.
