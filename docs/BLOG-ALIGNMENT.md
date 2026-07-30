@@ -3,11 +3,13 @@
 Cross-references this repo against the companion Esri blog draft *"Build Your Own:
 Extracting Geotechnical Reports with a Custom AI Model in ArcGIS Pro."*
 
-**Last cross-referenced: 2026-07-28 — blog working draft vs package v1.3.0.**
+**Last cross-referenced: 2026-07-30 — blog draft vs package v1.3.0.**
+Canonical draft: `Geotech_Custom_dlpk_Blog_Revised.docx` (body text is unchanged from the
+prior draft; it still carries review comments and package-feature updates are **not yet
+incorporated** — the punch-list below stands).
 
-The blog is the author's document (kept in OneDrive, not in this repo). This file is the
-**punch-list of revisions to review/accept**, then apply to the blog. It does not edit the
-blog itself.
+The blog is the author's document (not in this repo). This file is the **punch-list of
+revisions to review/accept**, then apply to the blog. It does not edit the blog itself.
 
 ## Still accurate — the core thesis holds (no change needed)
 
