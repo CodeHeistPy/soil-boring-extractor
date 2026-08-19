@@ -25,7 +25,7 @@ deployment lives in the URL — the **Model** field is informational for `azure`
 ## Supply the key to the tool
 
 In **Process Text Using AI Model → Model Arguments**:
-1. Set **Provider** to `anthropic`, `openai`, or `gemini` (or leave the packaged default).
+1. Set **Provider** to `anthropic`, `openai`, `gemini`, or `azure` (or leave the packaged default).
 2. Paste the matching key into **API Key**.
 3. Optionally set **Model** to a model that provider/key can access.
 
@@ -61,8 +61,8 @@ the **Claude Model** Model Argument to a valid model id, for example:
 
 ## Cost & privacy
 
-- You are billed by Anthropic per token. Boring-log PDFs are image/text-heavy; budget
+- You are billed by your provider per token. Boring-log PDFs are image/text-heavy; budget
   accordingly and start with a small batch to gauge cost.
-- PDF contents are transmitted to Anthropic to be processed. Do not use with data whose
-  terms prohibit third-party processing.
+- PDF contents are transmitted to your chosen provider to be processed. Do not use with
+  data whose terms prohibit third-party processing.
 - Never commit a key to source control or paste it into a shared document.

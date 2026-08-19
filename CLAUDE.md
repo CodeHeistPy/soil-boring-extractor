@@ -83,7 +83,7 @@ build there before distributing (see `docs/UPDATING.md`).
   (AGO/Portal DLPK item, update in place). `.dlpk_remote` pointer is an option but its
   exact schema is **not publicly documented — confirm in Pro before relying on it.**
   See `docs/REMOTE-HOSTING.md`.
-- Audience: **external customers**, each bringing their own Anthropic key.
+- Audience: **external customers**, each bringing their own provider API key.
 
 ## 7. Known gotchas / facts
 
@@ -128,10 +128,11 @@ build there before distributing (see `docs/UPDATING.md`).
 
 ## 8. Companion blog
 
-Accompanies an Esri blog draft; `docs/BLOG-ALIGNMENT.md` maps repo ↔ blog and tracks
-the draft's open items (ModelType, unit labels, code snippets) + a naming discrepancy
-(blog example `SoilBoring.py` vs repo `SoilBoringExtractor.py` — reconcile to one).
-Scripting is an Esri R&D collaboration; the companion blog carries the named attribution.
+Accompanies an Esri blog (title: *"From Stranded PDFs to a Living Map: Reading Boring Logs
+with AI in ArcGIS Pro"*). A repo↔blog cross-reference is kept **locally** in
+`docs/BLOG-ALIGNMENT.md` (gitignored, not published) until the blog is out — at which point
+a link to the published post can be added back to the README. Scripting is an Esri R&D
+collaboration; the companion blog carries the named attribution.
 
 ## 9. Working style
 

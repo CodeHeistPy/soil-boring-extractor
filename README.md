@@ -1,17 +1,14 @@
 # Soil Boring Log Extractor
 
 A custom **Deep Learning Package (`.dlpk`)** for the **Process Text Using AI Model**
-tool in the ArcGIS Pro GeoAI toolbox. It reads soil boring log **PDFs**, sends each to an **LLM provider** (Anthropic Claude, OpenAI, or Google
-Gemini — the end user's choice), and returns a structured table or feature class — one row per
+tool in the ArcGIS Pro GeoAI toolbox. It reads soil boring log **PDFs**, sends each to an **LLM provider** (Anthropic Claude, OpenAI, Google Gemini, or
+Azure OpenAI — the end user's choice), and returns a structured table or feature class — one row per
 lithology layer (classification, depths, SPT, core recovery, coordinates), plus a
 GeoJSON export.
 
 This repo exists to make the `.dlpk` **easy to share, deliver, update, and
 re-target** — treating the source (`.py` + `.emd` + `config/`) as the thing under
 version control, and the `.dlpk` as a **built, versioned artifact**.
-
-> Accompanies the Esri blog *"Build Your Own: Extracting Geotechnical Reports with a
-> Custom AI Model in ArcGIS Pro."* See [docs/BLOG-ALIGNMENT.md](docs/BLOG-ALIGNMENT.md).
 
 Documentation:
 
@@ -81,7 +78,6 @@ soil-boring-extractor/
 │   ├── LESSONS-LEARNED.md       improving extraction accuracy for a new log style
 │   ├── UPDATING.md              maintainer: edit -> version -> build -> release
 │   ├── REMOTE-HOSTING.md        hosted delivery + auto-update path
-│   ├── BLOG-ALIGNMENT.md        how this repo maps to the companion blog
 │   └── OUTREACH-EMAIL.md        reusable customer getting-started email
 └── samples/                     (place sample boring-log PDFs + expected output here)
 ```
@@ -105,10 +101,10 @@ Add `--provider openai` or `--provider gemini` for the turnkey OpenAI/Gemini var
 - **ArcGIS Pro 3.6 or newer, Advanced license** (Process Text Using AI Model requires
   Advanced). Some earlier builds (e.g. 3.5.6) ship a tool-script bug — see
   [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
-- An **Anthropic API key** — see [docs/API-KEY-SETUP.md](docs/API-KEY-SETUP.md).
+- An **API key** for your chosen provider — see [docs/API-KEY-SETUP.md](docs/API-KEY-SETUP.md).
 - Only run `.dlpk` files **from a source you trust** — a `.dlpk` contains executable
-  Python. Processing a PDF sends its contents to the model provider (Anthropic); know
-  your data and the provider's terms before pointing this at sensitive material.
+  Python. Processing a PDF sends its contents to your chosen AI provider; know
+  your data and that provider's terms before pointing this at sensitive material.
 
 Full walkthrough: [docs/CUSTOMER-SETUP.md](docs/CUSTOMER-SETUP.md).
 

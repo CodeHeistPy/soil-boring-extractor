@@ -21,7 +21,7 @@ What it is: a custom model package (`.dlpk`) that runs inside ArcGIS Pro's **Pro
 
 **What you'll need**
 - ArcGIS Pro **3.6 or newer** with the **Advanced** license (some earlier builds have a tool bug)
-- An API key from one provider — Anthropic, OpenAI, or Google Gemini (you supply your own; nothing is stored in the package)
+- An API key from one provider — Anthropic, OpenAI, Google Gemini, or Azure OpenAI (you supply your own; nothing is stored in the package)
 
 **Getting started (~5 min)**
 1. Open **Process Text Using AI Model** and set **Input Model Definition File** to the attached `.dlpk`.

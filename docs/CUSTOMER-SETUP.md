@@ -1,8 +1,8 @@
 # Customer Setup — running the Soil Boring Log Extractor in ArcGIS Pro
 
 Audience: an end user in ArcGIS Pro. You do **not** need to open, unzip, or edit the
-`.dlpk`. You only need the package file, an Anthropic API key, and a feature class
-whose rows point at boring-log PDFs.
+`.dlpk`. You only need the package file, an API key for your chosen provider, and either
+a folder of boring-log PDFs or a feature class/table that points at them.
 
 ## 1. Prerequisites
 
@@ -10,7 +10,7 @@ whose rows point at boring-log PDFs.
   requires Advanced). Some earlier builds — e.g. **3.5.6** — ship a bug in the tool's own
   validation script; see [COMPATIBILITY.md](COMPATIBILITY.md).
 - The **`SoilBoringExtractor-*.dlpk`** file you were sent (e.g.
-  `SoilBoringExtractor-Anthropic.dlpk`, `-OpenAI`, or `-Gemini`), from your provider, a
+  `SoilBoringExtractor-Anthropic.dlpk`, `-OpenAI`, `-Gemini`, or `-Azure`), from your provider, a
   GitHub Release, or a shared ArcGIS Online item.
 - An **API key** for your chosen provider — see [API-KEY-SETUP.md](API-KEY-SETUP.md).
 - Internet access from the machine running Pro (the tool calls the provider's API).

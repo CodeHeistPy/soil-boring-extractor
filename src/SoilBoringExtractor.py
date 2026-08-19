@@ -10,7 +10,7 @@ from arcgis.features import FeatureSet
 
 # Package version. Keep in sync with the VERSION file and CHANGELOG.md at the
 # repo root. The build script stamps this value into the .emd metadata.
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 # --- SYSTEM PROMPTS ---
 # This prompt instructs the LLM to read the provided PDF and extract information
@@ -457,7 +457,7 @@ def is_error_result(extracted_data):
 
 
 def extract_api_error_details(response):
-    """Return a concise error message from an Anthropic HTTP response."""
+    """Return a concise error message from a provider HTTP response."""
     try:
         payload = response.json()
     except ValueError:
@@ -874,8 +874,8 @@ class SoilBoringExtractor:
     def __init__(self, **kwargs):
         """Define the tool (tool name is the name of the class)."""
         self.name = "Soil Boring Log Extractor"
-        self.description = ("Uses Anthropic Claude to extract structured geotechnical data "
-                            "from soil boring log PDFs linked in a feature class.")
+        self.description = ("Uses a large language model (Anthropic, OpenAI, Gemini, or Azure "
+                            "OpenAI) to extract structured geotechnical data from soil boring log PDFs.")
 
     def initialize(self, **kwargs):
         """
@@ -914,8 +914,8 @@ class SoilBoringExtractor:
                 'value': '',
                 'required': True,
                 'displayName': 'API Key',
-                'description': 'API key for the chosen Provider (Anthropic sk-ant-..., OpenAI sk-..., or a '
-                               'Google AI Studio key). Supplied per run; it is not stored in the package.'
+                'description': 'API key for the chosen Provider (Anthropic sk-ant-..., OpenAI sk-..., a '
+                               'Google AI Studio key, or an Azure resource key). Supplied per run; not stored in the package.'
             },
             {
                 'name': 'model_name',

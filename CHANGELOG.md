@@ -10,6 +10,22 @@ All notable changes to the Soil Boring Log Extractor `.dlpk`. This project follo
 Keep this in sync with the `VERSION` file and `__version__` in
 `src/SoilBoringExtractor.py`.
 
+## [1.3.1] — 2026-07-31
+
+### Changed
+- **Provider-neutral continuity pass** across docs and the tool's user-facing strings, to
+  match multi-provider support (v1.1+): the inference class `description` no longer reads
+  "Uses Anthropic Claude … linked in a feature class" — it names all four providers and
+  drops the feature-class-only phrasing; the **API Key** argument description now lists the
+  Azure key too. README / CUSTOMER-SETUP / API-KEY-SETUP / OUTREACH-EMAIL: "Anthropic API
+  key" → "your provider's key", and provider enumerations now include **Azure**.
+- CUSTOMER-SETUP intro reflects folder-or-table input; README intro provider list and blog
+  title updated.
+- Removed the internal `BLOG-ALIGNMENT.md` and blog references from the published repo
+  (kept locally, gitignored); a link to the published post can be added later.
+
+No functional change — cosmetic strings and documentation only.
+
 ## [1.3.0] — 2026-07-27
 
 ### Added
